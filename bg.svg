@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Faint skill icons behind the pages.
+     To make them stronger or weaker, change opacity below (0.05 = faint, 0.25 = strong). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360">
+  <g opacity="0.09" font-size="34">
+    <text x="40"  y="60"  transform="rotate(-15 40 60)">🧵</text>
+    <text x="215" y="45"  transform="rotate(10 215 45)">🧁</text>
+    <text x="300" y="185" transform="rotate(20 300 185)">🌿</text>
+    <text x="85"  y="215" transform="rotate(-8 85 215)">💻</text>
+    <text x="215" y="310" transform="rotate(12 215 310)">👜</text>
+    <text x="25"  y="335" transform="rotate(-20 25 335)">🖋️</text>
+    <text x="150" y="165" transform="rotate(6 150 165)">🏠</text>
+  </g>
+</svg>

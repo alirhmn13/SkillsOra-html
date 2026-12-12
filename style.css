@@ -1,0 +1,198 @@
+/* ==========================================================
+   SKILLSORA STYLES
+   1. Colors and fonts   2. Night mode colors   3. Urdu (right-to-left)
+   4. Page base          5. Buttons             6. Cards
+   7. Form fields        8. Header and footer   9. Helpers
+   ========================================================== */
+
+/* 1. COLORS AND FONTS (day mode)
+   Colors are stored as "R G B" numbers so Tailwind can add transparency. */
+:root {
+  --plum: 52 30 84; /* main text (deep purple) */
+  --brand: 124 77 190; /* buttons and highlights (lavender purple) */
+  --cream: 250 247 255; /* page background (lavender white) */
+  --soft: 233 223 250; /* light lavender banner background */
+  --card: 255 255 255; /* cards and form fields */
+
+  /* Category tints used on tiles, avatars and banners */
+  --tint-stitching: #f5ddf6;
+  --tint-baking: #ece4fb;
+  --tint-mehndi: #e3e8fc;
+  --tint-freelance: #dbe6fb;
+  --tint-handmade: #f7dcef;
+  --tint-calligraphy: #dcebf9;
+  --tint-maids: #e6dcf7;
+
+  --font-heading: 'Fredoka', sans-serif;
+  --font-body: 'Poppins', sans-serif;
+}
+
+/* 2. NIGHT MODE COLORS
+   The switch in the header sets data-theme="dark" on <html>. */
+:root[data-theme='dark'] {
+  color-scheme: dark; /* dark dropdowns, scrollbars and date pickers */
+
+  --plum: 238 232 250; /* main text (light lavender) */
+  --brand: 139 92 224; /* buttons and highlights */
+  --cream: 21 15 31; /* page background */
+  --soft: 44 32 66; /* banner background */
+  --card: 33 24 49; /* cards and form fields */
+
+  --tint-stitching: #3a2547;
+  --tint-baking: #2e2650;
+  --tint-mehndi: #25294f;
+  --tint-freelance: #1f2f52;
+  --tint-handmade: #3d2542;
+  --tint-calligraphy: #1f3548;
+  --tint-maids: #33264f;
+}
+
+/* 3. URDU (right-to-left)
+   The switch in the header sets lang="ur" and dir="rtl" on <html>. */
+:root[lang='ur'] {
+  --font-heading: 'Noto Naskh Arabic', 'Fredoka', serif;
+  --font-body: 'Noto Naskh Arabic', 'Poppins', serif;
+  line-height: 1.8;
+}
+
+/* Urdu letters are taller, so give every text size more line height */
+:root[lang='ur'] h1,
+:root[lang='ur'] h2,
+:root[lang='ur'] h3 {
+  line-height: 1.6;
+}
+
+:root[lang='ur'] .text-xs,
+:root[lang='ur'] .text-sm,
+:root[lang='ur'] .text-lg {
+  line-height: 1.9;
+}
+
+/* 4. PAGE BASE */
+body {
+  font-family: var(--font-body);
+  color: rgb(var(--plum));
+  background-color: rgb(var(--cream));
+  background-image: url('bg.svg'); /* faint skill icons, edit bg.svg to adjust */
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
+/* 5. BUTTONS */
+.btn,
+.btn-o {
+  display: inline-block;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn {
+  background: rgb(var(--brand));
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+}
+
+.btn:hover {
+  opacity: 0.9;
+}
+
+.btn-o {
+  border: 2px solid rgb(var(--plum));
+}
+
+.btn-o:hover {
+  background: rgb(var(--plum));
+  color: rgb(var(--cream));
+}
+
+/* 6. CARDS */
+.card {
+  padding: 1.25rem;
+  border-radius: 1.5rem;
+  background: rgb(var(--card));
+  box-shadow: 0 4px 12px rgb(var(--plum) / 0.1);
+}
+
+:root[data-theme='dark'] .card {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+}
+
+a.card {
+  display: block;
+  transition: transform 0.15s;
+}
+
+a.card:hover {
+  transform: translateY(-4px);
+}
+
+/* 7. FORM FIELDS */
+.inp {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgb(var(--plum) / 0.25);
+  border-radius: 0.75rem;
+  background: rgb(var(--card));
+  color: inherit;
+  outline: none;
+}
+
+.inp:focus {
+  border-color: rgb(var(--brand));
+}
+
+/* 8. HEADER AND FOOTER */
+
+/* Small round switches for language and night mode */
+.icon-btn {
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(var(--plum) / 0.25);
+  border-radius: 9999px;
+  background: rgb(var(--card));
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  border-color: rgb(var(--brand));
+}
+
+/* Footer keeps the same deep purple in day and night mode */
+.site-footer {
+  background: #2b1850;
+  color: #f1eafc;
+}
+
+:root[data-theme='dark'] .site-footer {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+/* 9. HELPERS */
+.opacity-60,
+.opacity-70,
+.opacity-75 {
+  opacity: 0.85 !important; /* keeps grey text readable */
+}
+
+/* Brighter status colors so they stay readable on the dark background */
+:root[data-theme='dark'] .text-red-600 {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .text-green-700 {
+  color: #4ade80;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(var(--brand));
+  outline-offset: 2px;
+}

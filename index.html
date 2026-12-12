@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SkillsOra.pk - Skilled women of Lahore, one place</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+
+    <!-- Applies the saved theme and language before the page paints (no flash).
+         With no saved choice, night mode follows the phone or computer setting. -->
+    <script>
+      ;(function () {
+        try {
+          var root = document.documentElement
+          var theme = localStorage.getItem('skillsora-theme')
+          if (!theme) {
+            theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+          var lang = localStorage.getItem('skillsora-lang') === 'ur' ? 'ur' : 'en'
+          root.setAttribute('data-theme', theme)
+          root.setAttribute('lang', lang)
+          root.setAttribute('dir', lang === 'ur' ? 'rtl' : 'ltr')
+        } catch (e) {}
+      })()
+    </script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              plum: 'rgb(var(--plum) / <alpha-value>)',
+              brand: 'rgb(var(--brand) / <alpha-value>)',
+              cream: 'rgb(var(--cream) / <alpha-value>)',
+            },
+            fontFamily: { display: ['var(--font-heading)'] },
+          },
+        },
+      }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Header: logo, links, language switch, night mode switch -->
+    <header class="sticky top-0 z-10 border-b border-plum/10 bg-cream/90 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-2 p-4">
+        <a href="#/" class="flex items-center gap-2 font-display text-2xl font-bold sm:text-3xl">
+          <img src="logo-256.png" alt="" class="h-10 w-10" />SkillsOra
+        </a>
+
+        <nav class="flex items-center gap-2 text-sm font-medium sm:gap-4">
+          <a href="#/browse" class="hidden sm:block" data-i18n="navBrowse">Browse skills</a>
+          <a href="#/login" data-i18n="navLogin">Log in</a>
+          <a href="#/signup" class="btn !py-2">
+            <span class="hidden sm:inline" data-i18n="joinSeller">Join as a seller</span>
+            <span class="sm:hidden" data-i18n="joinShort">Join</span>
+          </a>
+          <button id="langBtn" type="button" class="icon-btn">اردو</button>
+          <button id="themeBtn" type="button" class="icon-btn" aria-pressed="false">🌙</button>
+        </nav>
+      </div>
+    </header>
+
+    <div id="app"></div>
+
+    <footer class="site-footer mt-20 p-8 text-center">
+      <img src="logo-256.png" alt="SkillsOra logo" class="mx-auto h-16 w-16" />
+      <p class="mt-2 font-display text-2xl">SkillsOra.pk</p>
+      <p class="mt-2 text-sm opacity-80" data-i18n="footerTagline">
+        Empowering skills. Connecting dreams. Skilled women of Lahore, one place.
+      </p>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="i18n.js"></script>
+    <script src="app.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

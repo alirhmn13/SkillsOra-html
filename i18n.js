@@ -11,7 +11,7 @@ const I18N = {
   en: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - Skilled women of Lahore, one place',
-    tagline: 'Skills for women',
+    tagline: 'Turning Skills into Opportunities',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
     joinSeller: 'Join as a seller',

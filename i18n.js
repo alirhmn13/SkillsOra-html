@@ -21,7 +21,7 @@ const I18N = {
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
 
     // Landing page
-    heroTitle: 'Your skill. Our platform.<br/>Endless opportunities.',
+    heroTitle: 'Your skill. Your platform.<br/>Endless opportunities.',
     heroText:
       'Find trusted women in your part of Lahore for stitching, baking, mehndi and more. Contact them directly, with no middle person.',
     anySkill: 'Any skill',
@@ -194,7 +194,7 @@ const I18N = {
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
 
     // Landing page
-    heroTitle: 'آپ کا ہنر، ہمارا پلیٹ فارم،<br/>لامحدود مواقع۔',
+    heroTitle: 'آپ کا ہنر، آپ کا پلیٹ فارم،<br/>لامحدود مواقع۔',
     heroText:
       'لاہور میں اپنے علاقے کی قابلِ اعتماد خواتین سے سلائی، بیکنگ، مہندی اور بہت کچھ کروائیں۔ ان سے براہِ راست رابطہ کریں، بیچ میں کوئی واسطہ نہیں۔',
     anySkill: 'کوئی بھی ہنر',

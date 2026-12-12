@@ -588,8 +588,11 @@ async function signup(e) {
   // With email confirmation on, a repeat email returns no error but no identities
   if (error || data.user?.identities?.length === 0) {
     btn.disabled = false
-    const taken = data?.user?.identities?.length === 0 || /registered/i.test(error.message)
-    $('err').textContent = taken ? t('emailTaken') : t('signupError')
+    console.error('Signup error:', error)
+    const msg = error?.message || ''
+    const taken = data?.user?.identities?.length === 0 || /registered/i.test(msg)
+    // The technical detail (in English) helps while setting the site up
+    $('err').textContent = taken ? t('emailTaken') : t('signupError') + (msg ? ` [${msg}]` : '')
     return
   }
   loadVendors()

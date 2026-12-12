@@ -4,15 +4,96 @@
 // ==========================================================
 const $ = (id) => document.getElementById(id)
 const cat = (id) => CATS.find((c) => c.id === id)
-const q = (s) => String(s).replace(/"/g, '&quot;')
 const app = $('app')
+
+// Escapes text before it goes into HTML. EVERYTHING a seller or customer
+// typed (names, bios, services, reviews) must pass through esc().
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+const q = esc // used inside attribute values
+
+// ==========================================================
+// SUPABASE (backend). URL and public key live in config.js
+// ==========================================================
+// PKCE keeps the email-confirmation link compatible with #/ page routing
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { flowType: 'pkce' },
+})
+
+// Loads every active seller (with her services) into VENDORS
+async function loadVendors() {
+  const { data, error } = await sb
+    .from('sellers')
+    .select('id,name,cats,area,bio,phone,verified,rating,reviews_count,services(name,price)')
+    .order('created_at', { ascending: false })
+  if (error) {
+    console.error(error)
+    return false
+  }
+  VENDORS = data.map((s) => ({
+    id: s.id,
+    name: s.name,
+    cats: s.cats,
+    cat: s.cats[0],
+    area: s.area,
+    bio: s.bio || '',
+    phone: s.phone,
+    verified: s.verified,
+    rating: Number(s.rating),
+    reviews: s.reviews_count,
+    services: s.services.map((x) => [x.name, x.price]),
+    price: s.services.length ? Math.min(...s.services.map((x) => x.price)) : 0,
+  }))
+  return true
+}
+
+// Phone numbers: stored as 923001234567 (what WhatsApp links need)
+function normPhone(s) {
+  let d = String(s).replace(/\D/g, '')
+  if (d.startsWith('0')) d = '92' + d.slice(1)
+  return /^923\d{9}$/.test(d) ? d : null
+}
+const showPhone = (p) => '0' + p.slice(2, 5) + ' ' + p.slice(5)
+
+const ratingShort = (v) => (v.reviews ? `⭐ ${v.rating} (${v.reviews})` : t('newSeller'))
+const topSellers = () =>
+  [...VENDORS].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, 4)
+const photoUrl = (path) => sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl
+
+// Shrinks a photo in the browser before upload (keeps storage small and fast)
+function shrink(file, max, quality) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * s)
+      c.height = Math.round(img.height * s)
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, c.width, c.height)
+      ctx.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('decode'))
+    }
+    img.src = url
+  })
+}
 
 // Round avatar with the seller's first letter on her category tint
 function Av(v, size = 56) {
   return `
     <div style="background:${cat(v.cat).bg};width:${size}px;height:${size}px;font-size:${size / 2.4}px"
          class="grid shrink-0 place-items-center rounded-full font-display font-bold">
-      ${v.name[0]}
+      ${esc(Array.from(v.name)[0] || '?')}
     </div>`
 }
 
@@ -49,14 +130,14 @@ function Card(v) {
       <div class="flex items-center gap-3">
         ${Av(v)}
         <div>
-          <h3 class="text-lg font-semibold">${v.name}</h3>
+          <h3 class="text-lg font-semibold">${esc(v.name)}</h3>
           <p class="text-sm opacity-70">${k.icon} ${catName(k)}</p>
         </div>
       </div>
       <p class="mt-3 text-sm">📍 ${t('placeInLahore', areaName(v.area))}</p>
       <div class="mt-2 flex items-center justify-between text-sm">
-        <span>⭐ ${v.rating} (${v.reviews})</span>
-        <span class="font-semibold">${t('fromPrice', rs(v.price))}</span>
+        <span>${ratingShort(v)}</span>
+        <span class="font-semibold">${v.price ? t('fromPrice', rs(v.price)) : ''}</span>
       </div>
       ${v.verified ? `<div class="mt-3">${Badge()}</div>` : ''}
     </a>`
@@ -82,15 +163,9 @@ function Landing() {
         <select id="hc" class="inp">${catOpts('', t('anySkill'))}</select>
         <select id="ha" class="inp">${areaOpts('', t('anywhereLahore'))}</select>
         <button class="btn" onclick="location.hash='#/browse?cat='+$('hc').value+'&area='+$('ha').value">
-          ${t('findServices')}
+          ${t('search')}
         </button>
       </div>
-
-      <!-- Invitation for sellers, right under the search box -->
-      <p class="mt-5 text-sm">
-        ${t('joinPrompt')}
-        <a href="#/signup" class="font-semibold text-brand underline-offset-4 hover:underline">${t('joinLink')}</a>
-      </p>
     </section>
 
     <!-- Category tiles -->
@@ -112,9 +187,11 @@ function Landing() {
     <section class="mx-auto mt-16 max-w-6xl px-4">
       <h2 class="mb-6 text-3xl font-semibold">${t('topRated')}</h2>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        ${VENDORS.filter((v) => v.rating >= 4.8)
-          .map(Card)
-          .join('')}
+        ${
+          VENDORS.length
+            ? topSellers().map(Card).join('')
+            : `<div class="card text-center sm:col-span-2 lg:col-span-4">${t('noSellersYet')}</div>`
+        }
       </div>
     </section>
 
@@ -199,7 +276,7 @@ function Browse(c = '', a = '', keep = null) {
 function list() {
   const results = VENDORS.filter(
     (v) =>
-      (!F.c || v.cat === F.c) &&
+      (!F.c || v.cats.includes(F.c)) &&
       (!F.a || v.area === F.a) &&
       (!F.ver || v.verified) &&
       v.price <= F.max,
@@ -213,12 +290,20 @@ function list() {
 
 // ==========================================================
 // SELLER PROFILE PAGE
-// Seller-typed text (name, bio, service names) is shown as written.
+// Photos and reviews load from Supabase after the page draws.
 // ==========================================================
 function Profile(id) {
   const v = VENDORS.find((x) => x.id == id)
   if (!v) return NotFound()
   const k = cat(v.cat)
+  const placeholders = [1, 2, 3]
+    .map(
+      () => `
+      <div style="background:${k.bg}" class="grid aspect-square place-items-center rounded-2xl text-4xl">
+        ${k.icon}
+      </div>`,
+    )
+    .join('')
 
   return `
     <div class="mx-auto max-w-5xl px-4 py-8">
@@ -227,58 +312,130 @@ function Profile(id) {
       <div class="grid gap-6 md:grid-cols-[1fr_300px]">
         <div class="-mt-12 px-4">
           ${Av(v, 96)}
-          <h1 class="mt-3 text-4xl font-bold">${v.name}</h1>
+          <h1 class="mt-3 text-4xl font-bold">${esc(v.name)}</h1>
           <p class="mt-1">
-            ${k.icon} ${catName(k)} · 📍 ${t('placeInLahore', areaName(v.area))} ·
-            ⭐ ${v.rating} (${t('reviewsCount', v.reviews)})
+            ${v.cats.map((c) => cat(c).icon + ' ' + catName(cat(c))).join(' · ')} ·
+            📍 ${t('placeInLahore', areaName(v.area))} ·
+            ${v.reviews ? `⭐ ${v.rating} (${t('reviewsCount', v.reviews)})` : t('newSeller')}
           </p>
           ${v.verified ? `<div class="mt-2">${Badge()}</div>` : ''}
 
-          <h2 class="mt-6 text-2xl font-semibold">${t('about')}</h2>
-          <p class="mt-1 opacity-85">${v.bio}</p>
+          ${v.bio ? `<h2 class="mt-6 text-2xl font-semibold">${t('about')}</h2>
+          <p class="mt-1 opacity-85">${esc(v.bio)}</p>` : ''}
 
           <h2 class="mt-6 text-2xl font-semibold">${t('services')}</h2>
           <div class="mt-2 space-y-2">
             ${v.services
               .map(
                 ([name, price]) => `
-                <div class="card flex justify-between !p-4">
-                  <span>${name}</span><b>${rs(price)}</b>
+                <div class="card flex justify-between gap-3 !p-4">
+                  <span>${esc(name)}</span><b class="whitespace-nowrap">${rs(price)}</b>
                 </div>`,
               )
               .join('')}
           </div>
 
           <h2 class="mt-6 text-2xl font-semibold">${t('portfolio')}</h2>
-          <div class="mt-2 grid grid-cols-3 gap-2">
-            ${[1, 2, 3]
-              .map(
-                () => `
-                <div style="background:${k.bg}" class="grid aspect-square place-items-center rounded-2xl text-4xl">
-                  ${k.icon}
-                </div>`,
-              )
-              .join('')}
-          </div>
+          <div id="pf" class="mt-2 grid grid-cols-3 gap-2">${placeholders}</div>
 
           <h2 class="mt-6 text-2xl font-semibold">${t('reviews')}</h2>
-          <div class="card mt-2">
-            <p>⭐⭐⭐⭐⭐ ${t('sampleReview')}</p>
-            <p class="mt-1 text-sm opacity-60">${t('customerFrom', areaName('Gulberg'))}</p>
-          </div>
+          <div id="revs" data-id="${v.id}" class="mt-2 space-y-2"></div>
+
+          <form class="card mt-4 space-y-3" onsubmit="submitReview(event,'${v.id}')">
+            <h3 class="text-lg font-semibold">${t('leaveReview')}</h3>
+            <select name="rating" class="inp">
+              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${'⭐'.repeat(n)}</option>`).join('')}
+            </select>
+            <input name="name" class="inp" dir="auto" maxlength="60" placeholder="${t('yourNamePh')}" />
+            <textarea name="comment" rows="3" class="inp" dir="auto" maxlength="500" required
+                      placeholder="${t('commentPh')}"></textarea>
+            <button class="btn">${t('submitReview')}</button>
+          </form>
         </div>
 
         <!-- Contact box -->
         <aside class="card sticky top-24 mt-6 h-fit space-y-3 md:mt-4">
-          <p class="text-sm opacity-70">${t('startingFrom')}</p>
-          <p class="text-3xl font-bold">${rs(v.price)}</p>
-          <a class="btn block text-center" href="https://wa.me/${v.phone}" target="_blank">${t('whatsapp')}</a>
-          <a class="btn-o block text-center" href="tel:+${v.phone}">${t('callHer')}</a>
+          ${v.price ? `<p class="text-sm opacity-70">${t('startingFrom')}</p>
+          <p class="text-3xl font-bold">${rs(v.price)}</p>` : ''}
+          <a class="btn block text-center" href="https://wa.me/${v.phone}" target="_blank" rel="noopener"
+             onclick="trackContact('${v.id}')">${t('whatsapp')}</a>
+          <a class="btn-o block text-center" href="tel:+${v.phone}"
+             onclick="trackContact('${v.id}')">${t('callHer')}</a>
           <button class="w-full text-sm underline opacity-60"
-                  onclick="alert(t('reportThanks'))">${t('report')}</button>
+                  onclick="reportSeller('${v.id}')">${t('report')}</button>
         </aside>
       </div>
     </div>`
+}
+
+let viewed = null
+
+// Loads portfolio photos and reviews, and counts the profile view
+async function profileExtras() {
+  const el = $('revs')
+  const id = el.dataset.id
+  if (viewed !== id) {
+    viewed = id
+    sb.rpc('track_view', { p_seller: id }).then(() => {})
+  }
+
+  const [rv, pf] = await Promise.all([
+    sb
+      .from('reviews')
+      .select('rating,comment,reviewer_name')
+      .eq('seller_id', id)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    sb.from('portfolio_images').select('path').eq('seller_id', id).order('created_at'),
+  ])
+  if (!$('revs') || $('revs').dataset.id !== id) return // she left the page
+
+  $('revs').innerHTML = rv.data?.length
+    ? rv.data
+        .map(
+          (r) => `
+          <div class="card !p-4">
+            <p>${'⭐'.repeat(r.rating)} ${esc(r.comment)}</p>
+            <p class="mt-1 text-sm opacity-60">${esc(r.reviewer_name || t('anonymous'))}</p>
+          </div>`,
+        )
+        .join('')
+    : `<p class="text-sm opacity-70">${t('noReviews')}</p>`
+
+  if (pf.data?.length) {
+    $('pf').innerHTML = pf.data
+      .map(
+        (x) =>
+          `<img src="${photoUrl(x.path)}" alt="" loading="lazy" class="aspect-square w-full rounded-2xl object-cover" />`,
+      )
+      .join('')
+  }
+}
+
+async function submitReview(e, id) {
+  e.preventDefault()
+  const form = e.target
+  const f = new FormData(form)
+  const btn = form.querySelector('button')
+  btn.disabled = true
+  const { error } = await sb.from('reviews').insert({
+    seller_id: id,
+    rating: +f.get('rating'),
+    comment: String(f.get('comment')).trim(),
+    reviewer_name: String(f.get('name')).trim() || null,
+  })
+  btn.disabled = false
+  if (error) return alert(t('reviewError'))
+  alert(t('reviewThanks'))
+  await loadVendors()
+  route() // redraws the profile with the new rating and review
+}
+
+const trackContact = (id) => sb.rpc('track_contact', { p_seller: id }).then(() => {})
+
+async function reportSeller(id) {
+  await sb.from('reports').insert({ seller_id: id })
+  alert(t('reportThanks'))
 }
 
 // ==========================================================
@@ -287,16 +444,40 @@ function Profile(id) {
 function Login() {
   return `
     <div class="mx-auto max-w-md px-4 py-12">
-      <form class="card space-y-4" onsubmit="event.preventDefault();location.hash='#/dashboard'">
+      <form id="lf" class="card space-y-4" onsubmit="login(event)">
         <h1 class="text-3xl font-bold">${t('welcomeBack')}</h1>
-        <input class="inp" type="email" dir="auto" placeholder="${t('email')}" required />
-        <input class="inp" type="password" dir="auto" placeholder="${t('password')}" required />
+        <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" required />
+        <input class="inp" name="password" type="password" dir="auto" placeholder="${t('password')}" required />
+        <a href="#/forgot" class="block text-sm text-brand">${t('forgot')}</a>
+        <p id="err" role="alert" class="text-sm text-red-600"></p>
         <button class="btn w-full">${t('navLogin')}</button>
         <p class="text-center text-sm">
           ${t('newHere')} <a href="#/signup" class="font-semibold text-brand">${t('createSeller')}</a>
         </p>
       </form>
     </div>`
+}
+
+async function login(e) {
+  e.preventDefault()
+  const f = new FormData(e.target)
+  const btn = e.target.querySelector('button')
+  btn.disabled = true
+  const { error } = await sb.auth.signInWithPassword({
+    email: String(f.get('email')).trim(),
+    password: String(f.get('password')),
+  })
+  if (error) {
+    btn.disabled = false
+    $('err').textContent = /confirm/i.test(error.message) ? t('confirmFirst') : t('loginError')
+    return
+  }
+  location.hash = '#/dashboard'
+}
+
+async function logout() {
+  await sb.auth.signOut()
+  location.hash = '#/'
 }
 
 // ==========================================================
@@ -323,6 +504,7 @@ function sf() {
     <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" value="${q(f.email || '')}" required />
     <input class="inp" name="phone" type="tel" dir="auto" placeholder="${t('phonePh')}" value="${q(f.phone || '')}" required />
     <input class="inp" name="password" type="password" dir="auto" minlength="6" placeholder="${t('passwordPh')}" required />
+    <p id="err" role="alert" class="text-sm text-red-600"></p>
     <button class="btn w-full">${t('continue')}</button>`
 
   const step2 = `
@@ -376,21 +558,51 @@ function back() {
   sf()
 }
 
-function signup(e) {
+async function signup(e) {
   e.preventDefault()
   S.f = { ...S.f, ...Object.fromEntries(new FormData($('sf'))) }
 
   if (S.step === 1) {
+    if (!normPhone(S.f.phone)) return ($('err').textContent = t('badPhone'))
     S.step = 2
     return sf()
   }
   if (!S.skills.length) return ($('err').textContent = t('chooseSkill'))
-  location.hash = '#/dashboard'
+
+  const btn = $('sf').querySelector('button:not([type])')
+  btn.disabled = true
+  const { data, error } = await sb.auth.signUp({
+    email: S.f.email.trim(),
+    password: S.f.password,
+    options: {
+      emailRedirectTo: location.origin + location.pathname,
+      // A database trigger turns this into her seller row (see schema.sql)
+      data: {
+        name: S.f.name.trim(),
+        phone: normPhone(S.f.phone),
+        area: S.f.area,
+        cats: S.skills,
+      },
+    },
+  })
+  // With email confirmation on, a repeat email returns no error but no identities
+  if (error || data.user?.identities?.length === 0) {
+    btn.disabled = false
+    const taken = data?.user?.identities?.length === 0 || /registered/i.test(error.message)
+    $('err').textContent = taken ? t('emailTaken') : t('signupError')
+    return
+  }
+  loadVendors()
+  if (data.session) location.hash = '#/dashboard'
+  else
+    $('sf').innerHTML = `
+      <h1 class="text-3xl font-bold">${t('checkEmail')}</h1>
+      <p>${t('checkEmailText')}</p>`
 }
 
 // ==========================================================
 // SELLER DASHBOARD
-// D keeps the open tab and the demo profile values.
+// D holds the open tab and the seller's data (loaded from Supabase).
 // ==========================================================
 let D
 
@@ -402,22 +614,68 @@ const DASH_TABS = [
   ['portfolio', 'tabPortfolio'],
   ['reviews', 'tabReviews'],
   ['verify', 'tabVerify'],
+  ['account', 'tabAccount'],
 ]
 
 function Dashboard() {
-  D = {
-    tab: 'overview',
-    ok: false, // "Changes saved" message
-    vs: false, // CNIC submitted
-    p: {
-      name: 'Ayesha Khan',
-      bio: '10 years of experience in ladies suits.',
-      area: 'Johar Town',
-      phone: '0300 1234567',
-    },
-    sv: [['Simple suit stitching', 1500]],
-  }
+  D = { tab: 'overview', loading: true, busy: false, ok: false, msg: '', uid: null, p: null, sv: [], pf: [], rv: [] }
   return `<div id="dash" class="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[210px_1fr]"></div>`
+}
+
+// Sends her to login if needed, then loads her profile, services, photos, reviews
+async function dashLoad() {
+  const { data } = await sb.auth.getSession()
+  if (!data.session) {
+    location.hash = '#/login'
+    return
+  }
+  const uid = data.session.user.id
+  dash()
+  const [s, sv, pf, rv, adm] = await Promise.all([
+    sb
+      .from('sellers')
+      .select('name,phone,area,bio,cats,verified,verification_status,rating,reviews_count,views,contact_clicks')
+      .eq('id', uid)
+      .single(),
+    sb.from('services').select('id,name,price').eq('seller_id', uid).order('created_at'),
+    sb.from('portfolio_images').select('id,path').eq('seller_id', uid).order('created_at'),
+    sb
+      .from('reviews')
+      .select('rating,comment,reviewer_name')
+      .eq('seller_id', uid)
+      .order('created_at', { ascending: false }),
+    sb.rpc('is_admin'),
+  ])
+  if (!$('dash')) return
+  if (s.error) {
+    $('dash').innerHTML = `<p class="p-8 md:col-span-2">${t('loadError')}</p>`
+    return
+  }
+  D.uid = uid
+  D.p = { ...s.data, phone: showPhone(s.data.phone), bio: s.data.bio || '' }
+  D.sv = sv.data || []
+  D.pf = pf.data || []
+  D.rv = rv.data || []
+  D.isAdmin = adm.data === true
+  D.loading = false
+  dash()
+}
+
+const msgHtml = () =>
+  D.msg ? `<p role="alert" class="mt-2 text-sm text-red-600">${esc(D.msg)}</p>` : ''
+
+const dchips = () =>
+  CATS.map((x) => {
+    const on = D.p.cats.includes(x.id)
+    const style = on ? 'background:rgb(var(--brand));color:#fff' : 'background:' + x.bg
+    return `<button type="button" onclick="dtog('${x.id}')" style="${style}"
+                    class="rounded-full px-3 py-1.5 text-sm">${x.icon} ${catName(x)}</button>`
+  }).join('')
+
+function dtog(id) {
+  const c = D.p.cats
+  D.p.cats = c.includes(id) ? c.filter((x) => x !== id) : [...c, id]
+  dash()
 }
 
 // Content of each tab
@@ -426,10 +684,11 @@ function dashBody() {
 
   if (D.tab === 'overview') {
     const stats = [
-      [t('profileViews'), '128'],
-      [t('contactClicks'), '23'],
-      [t('rating'), '4.9 ⭐'],
+      [t('profileViews'), p.views],
+      [t('contactClicks'), p.contact_clicks],
+      [t('rating'), p.reviews_count ? `${p.rating} ⭐` : '–'],
     ]
+    const pct = 25 + (p.bio.trim() ? 25 : 0) + (D.sv.length ? 25 : 0) + (D.pf.length ? 25 : 0)
     return `
       <div class="grid gap-4 sm:grid-cols-3">
         ${stats
@@ -442,31 +701,32 @@ function dashBody() {
           )
           .join('')}
       </div>
-      <p class="mt-6 text-sm">${t('completeness')}</p>
-      <div class="mt-2 h-3 rounded-full bg-cream"><div class="h-3 w-[70%] rounded-full bg-brand"></div></div>`
+      <p class="mt-6 text-sm">${t('completeness', pct)}</p>
+      <div class="mt-2 h-3 rounded-full bg-cream"><div class="h-3 rounded-full bg-brand" style="width:${pct}%"></div></div>`
   }
 
   if (D.tab === 'edit') {
-    const fields = [
-      ['name', t('fieldName')],
-      ['area', t('fieldArea')],
-      ['phone', t('fieldPhone')],
-    ]
     return `
-      <form class="space-y-3" onsubmit="event.preventDefault();D.ok=true;dash()">
-        ${fields
-          .map(
-            ([key, label]) => `
-            <label class="block text-sm">${label}
-              <input class="inp mt-1" dir="auto" value="${q(p[key])}" oninput="D.p.${key}=this.value" />
-            </label>`,
-          )
-          .join('')}
+      <form class="space-y-3" onsubmit="saveProfile(event)">
+        <label class="block text-sm">${t('fieldName')}
+          <input class="inp mt-1" dir="auto" maxlength="60" value="${q(p.name)}" oninput="D.p.name=this.value" required />
+        </label>
+        <label class="block text-sm">${t('fieldArea')}
+          <select class="inp mt-1" onchange="D.p.area=this.value">${areaOpts(p.area, t('yourAreaPh'))}</select>
+        </label>
+        <label class="block text-sm">${t('fieldPhone')}
+          <input class="inp mt-1" type="tel" dir="auto" value="${q(p.phone)}" oninput="D.p.phone=this.value" required />
+        </label>
+        <div>
+          <p class="mb-2 text-sm">${t('yourSkills')}</p>
+          <div class="flex flex-wrap gap-2">${dchips()}</div>
+        </div>
         <label class="block text-sm">${t('aboutYou')}
-          <textarea rows="4" dir="auto" class="inp mt-1" oninput="D.p.bio=this.value">${p.bio}</textarea>
+          <textarea rows="4" maxlength="500" dir="auto" class="inp mt-1" oninput="D.p.bio=this.value">${esc(p.bio)}</textarea>
         </label>
         <button class="btn">${t('saveChanges')}</button>
         ${D.ok ? `<p role="status" class="text-sm text-green-700">${t('saved')}</p>` : ''}
+        ${msgHtml()}
       </form>`
   }
 
@@ -475,56 +735,107 @@ function dashBody() {
       <div class="space-y-2">
         ${D.sv
           .map(
-            ([name, price], i) => `
-            <div class="flex items-center justify-between rounded-2xl bg-cream p-3">
-              <span>${name} · ${rs(price)}</span>
-              <button class="text-sm text-red-600" onclick="D.sv.splice(${i},1);dash()">${t('remove')}</button>
+            (s) => `
+            <div class="flex items-center justify-between gap-3 rounded-2xl bg-cream p-3">
+              <span>${esc(s.name)} · ${rs(s.price)}</span>
+              <button class="text-sm text-red-600" onclick="delService('${s.id}')">${t('remove')}</button>
             </div>`,
           )
           .join('')}
       </div>
-      <form class="mt-4 flex flex-wrap gap-2"
-            onsubmit="event.preventDefault();D.sv.push([$('sn').value,$('sp').value]);dash()">
-        <input id="sn" class="inp flex-1" dir="auto" placeholder="${t('serviceNamePh')}" required />
-        <input id="sp" class="inp" style="width:8rem" type="number" placeholder="${t('pricePh')}" required />
+      <form class="mt-4 flex flex-wrap gap-2" onsubmit="addService(event)">
+        <input id="sn" class="inp flex-1" dir="auto" maxlength="80" placeholder="${t('serviceNamePh')}" required />
+        <input id="sp" class="inp" style="width:8rem" type="number" min="1" max="1000000" placeholder="${t('pricePh')}" required />
         <button class="btn">${t('addService')}</button>
-      </form>`
+      </form>
+      ${msgHtml()}`
   }
 
   if (D.tab === 'portfolio') {
     return `
-      <div class="rounded-3xl border-2 border-dashed border-brand p-12 text-center">
-        ${t('portfolioDrop')}
-        <p class="mt-1 text-sm opacity-60">${t('portfolioNote')}</p>
-      </div>`
+      <div class="grid grid-cols-3 gap-2">
+        ${D.pf
+          .map(
+            (x) => `
+            <div class="relative">
+              <img src="${photoUrl(x.path)}" alt="" class="aspect-square w-full rounded-2xl object-cover" />
+              <button class="absolute bottom-1 end-1 rounded-full bg-white/90 px-2 py-0.5 text-xs text-red-600"
+                      onclick="delPhoto('${x.id}')">${t('remove')}</button>
+            </div>`,
+          )
+          .join('')}
+      </div>
+      ${
+        D.pf.length >= 6
+          ? ''
+          : `<label class="mt-4 block cursor-pointer rounded-3xl border-2 border-dashed border-brand p-12 text-center">
+               ${D.busy ? t('uploading') : t('portfolioDrop')}
+               <input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" />
+             </label>`
+      }
+      ${msgHtml()}
+      <p class="mt-2 text-sm opacity-60">${t('portfolioNote')}</p>`
+  }
+
+  if (D.tab === 'account') {
+    return `
+      <p class="text-sm">${t('deleteWarn')}</p>
+      <form class="mt-4 space-y-3" onsubmit="deleteAccount(event)">
+        <input id="dpw" type="password" dir="auto" class="inp" placeholder="${t('password')}" required />
+        <label class="flex items-start gap-2 text-sm">
+          <input type="checkbox" required class="mt-1 accent-brand" />${t('deleteConfirm')}
+        </label>
+        <button class="btn !bg-red-600" ${D.busy ? 'disabled' : ''}>${D.busy ? t('uploading') : t('deleteButton')}</button>
+        ${msgHtml()}
+      </form>`
   }
 
   if (D.tab === 'reviews') {
-    return `<div class="rounded-2xl bg-cream p-4">⭐⭐⭐⭐⭐ ${t('sampleReview')}</div>`
+    return D.rv.length
+      ? D.rv
+          .map(
+            (r) => `
+            <div class="mb-2 rounded-2xl bg-cream p-4">
+              <p>${'⭐'.repeat(r.rating)} ${esc(r.comment)}</p>
+              <p class="mt-1 text-sm opacity-60">${esc(r.reviewer_name || t('anonymous'))}</p>
+            </div>`,
+          )
+          .join('')
+      : `<p class="text-sm opacity-70">${t('noReviews')}</p>`
   }
 
   // Get verified
-  if (D.vs) {
+  const st = p.verification_status
+  if (p.verified || st === 'approved') {
+    return `<div class="rounded-2xl bg-cream p-4">${t('verifyApproved')}</div>`
+  }
+  if (st === 'pending') {
     return `<div class="rounded-2xl bg-cream p-4">${t('verifySubmitted')}</div>`
   }
   return `
+    ${st === 'rejected' ? `<p class="mb-3 text-sm text-red-600">${t('verifyRejected')}</p>` : ''}
     <p class="mb-4 text-sm">${t('verifyInfo')}</p>
-    <form class="space-y-3" onsubmit="event.preventDefault();D.vs=true;dash()">
+    <form class="space-y-3" onsubmit="submitVerify(event)">
       <label class="block text-sm">${t('cnicFront')}
-        <input type="file" accept="image/*" required class="inp mt-1" />
+        <input id="cf" type="file" accept="image/*" required class="inp mt-1" />
       </label>
       <label class="block text-sm">${t('cnicBack')}
-        <input type="file" accept="image/*" required class="inp mt-1" />
+        <input id="cb" type="file" accept="image/*" required class="inp mt-1" />
       </label>
-      <button class="btn">${t('submitVerify')}</button>
+      <button class="btn" ${D.busy ? 'disabled' : ''}>${D.busy ? t('uploading') : t('submitVerify')}</button>
+      ${msgHtml()}
     </form>`
 }
 
 // Side menu + the open tab
 function dash() {
+  if (D.loading) {
+    $('dash').innerHTML = `<p class="p-8 md:col-span-2">${t('loading')}</p>`
+    return
+  }
   const menu = DASH_TABS.map(
     ([id, key]) => `
-      <button onclick="D.tab='${id}';D.ok=false;dash()"
+      <button onclick="D.tab='${id}';D.ok=false;D.msg='';dash()"
               class="whitespace-nowrap rounded-xl px-4 py-2 text-start ${D.tab === id ? 'bg-brand text-white' : 'hover:bg-cream'}">
         ${t(key)}
       </button>`,
@@ -533,11 +844,470 @@ function dash() {
   const title = t(DASH_TABS.find(([id]) => id === D.tab)[1])
 
   $('dash').innerHTML = `
-    <nav class="card flex h-fit gap-2 overflow-x-auto md:flex-col">${menu}</nav>
+    <nav class="card flex h-fit gap-2 overflow-x-auto md:flex-col">
+      ${menu}
+      ${D.isAdmin ? `<a href="#/admin" class="whitespace-nowrap rounded-xl px-4 py-2 hover:bg-cream">Admin</a>` : ''}
+      <button onclick="logout()" class="whitespace-nowrap rounded-xl px-4 py-2 text-start text-red-600 hover:bg-cream">
+        ${t('logout')}
+      </button>
+    </nav>
     <main class="card min-h-96">
       <h1 class="mb-4 text-3xl font-bold">${title}</h1>
       ${dashBody()}
     </main>`
+}
+
+// ---------- Dashboard actions (all saved to Supabase) ----------
+async function saveProfile(e) {
+  e.preventDefault()
+  const p = D.p
+  const phone = normPhone(p.phone)
+  D.ok = false
+  D.msg = ''
+  if (!phone) D.msg = t('badPhone')
+  else if (!p.cats.length) D.msg = t('chooseSkill')
+  else if (!p.area) D.msg = t('yourAreaPh')
+  if (D.msg) return dash()
+
+  const { error } = await sb
+    .from('sellers')
+    .update({ name: p.name.trim(), phone, area: p.area, bio: p.bio.trim(), cats: p.cats })
+    .eq('id', D.uid)
+  if (error) D.msg = t('saveError')
+  else {
+    D.ok = true
+    p.phone = showPhone(phone)
+    loadVendors()
+  }
+  dash()
+}
+
+async function addService(e) {
+  e.preventDefault()
+  D.msg = ''
+  const { data, error } = await sb
+    .from('services')
+    .insert({ seller_id: D.uid, name: $('sn').value.trim(), price: Math.round(+$('sp').value) })
+    .select('id,name,price')
+    .single()
+  if (error) D.msg = t('saveError')
+  else {
+    D.sv.push(data)
+    loadVendors()
+  }
+  dash()
+}
+
+async function delService(id) {
+  const { error } = await sb.from('services').delete().eq('id', id)
+  if (!error) {
+    D.sv = D.sv.filter((s) => s.id !== id)
+    loadVendors()
+  }
+  dash()
+}
+
+async function addPhotos(input) {
+  const files = [...input.files].slice(0, 6 - D.pf.length)
+  if (!files.length) return
+  D.busy = true
+  D.msg = ''
+  dash()
+  for (const file of files) {
+    try {
+      const blob = await shrink(file, 1200, 0.8)
+      const path = `${D.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+      const up = await sb.storage.from('portfolio').upload(path, blob, { contentType: 'image/jpeg' })
+      if (up.error) throw up.error
+      const row = await sb.from('portfolio_images').insert({ seller_id: D.uid, path }).select('id,path').single()
+      if (row.error) throw row.error
+      D.pf.push(row.data)
+    } catch (err) {
+      console.error(err)
+      D.msg = t('uploadError')
+    }
+  }
+  D.busy = false
+  dash()
+}
+
+async function delPhoto(id) {
+  const x = D.pf.find((p) => p.id === id)
+  if (!x) return
+  await sb.storage.from('portfolio').remove([x.path])
+  const { error } = await sb.from('portfolio_images').delete().eq('id', id)
+  if (!error) D.pf = D.pf.filter((p) => p.id !== id)
+  dash()
+}
+
+// CNIC photos go to a PRIVATE bucket. Customers can never see them.
+async function submitVerify(e) {
+  e.preventDefault()
+  const files = [$('cf').files[0], $('cb').files[0]]
+  D.busy = true
+  D.msg = ''
+  dash()
+  try {
+    const stamp = Date.now()
+    const paths = []
+    for (const [i, file] of files.entries()) {
+      const blob = await shrink(file, 1600, 0.85)
+      const path = `${D.uid}/${i ? 'back' : 'front'}-${stamp}.jpg`
+      const up = await sb.storage.from('cnic').upload(path, blob, { contentType: 'image/jpeg' })
+      if (up.error) throw up.error
+      paths.push(path)
+    }
+    const r = await sb.rpc('submit_verification', { p_front: paths[0], p_back: paths[1] })
+    if (r.error) throw r.error
+    D.p.verification_status = 'pending'
+  } catch (err) {
+    console.error(err)
+    D.msg = t('uploadError')
+  }
+  D.busy = false
+  dash()
+}
+
+// ==========================================================
+// DELETE MY ACCOUNT
+// Re-checks her password, removes her photos, then deletes her login.
+// The database removes her profile, services, portfolio list and reviews with it.
+// ==========================================================
+async function deleteAccount(e) {
+  e.preventDefault()
+  const password = $('dpw').value
+  const fail = (m) => {
+    D.msg = m
+    D.busy = false
+    dash()
+  }
+  D.busy = true
+  D.msg = ''
+  dash()
+
+  const me = await sb.auth.getUser()
+  if (me.error || !me.data.user) return fail(t('deleteError'))
+  const check = await sb.auth.signInWithPassword({ email: me.data.user.email, password })
+  if (check.error) return fail(t('wrongPassword'))
+
+  // Photos first (they cannot be removed once the login is gone)
+  for (const bucket of ['portfolio', 'cnic']) {
+    const l = await sb.storage.from(bucket).list(D.uid, { limit: 100 })
+    if (l.error) return fail(t('deleteError'))
+    const names = (l.data || []).map((f) => `${D.uid}/${f.name}`)
+    if (names.length) {
+      const r = await sb.storage.from(bucket).remove(names)
+      if (r.error) return fail(t('deleteError'))
+    }
+  }
+
+  const r = await sb.rpc('delete_my_account')
+  if (r.error) return fail(t('deleteError'))
+
+  await sb.auth.signOut({ scope: 'local' })
+  alert(t('deleteDone'))
+  await loadVendors()
+  location.hash = '#/'
+}
+
+// ==========================================================
+// FORGOT / RESET PASSWORD
+// 1. #/forgot  she enters her email and gets a link
+// 2. the link opens the site, Supabase signs her in for password reset only,
+//    and we show #/reset where she chooses a new password
+// ==========================================================
+function Forgot() {
+  return `
+    <div class="mx-auto max-w-md px-4 py-12">
+      <form id="ff" class="card space-y-4" onsubmit="sendReset(event)">
+        <h1 class="text-3xl font-bold">${t('forgotTitle')}</h1>
+        <p class="text-sm opacity-80">${t('forgotText')}</p>
+        <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" required />
+        <p id="err" role="alert" class="text-sm text-red-600"></p>
+        <p id="ok" role="status" class="text-sm text-green-700"></p>
+        <button class="btn w-full">${t('sendLink')}</button>
+        <p class="text-center text-sm">
+          <a href="#/login" class="font-semibold text-brand">${t('navLogin')}</a>
+        </p>
+      </form>
+    </div>`
+}
+
+async function sendReset(e) {
+  e.preventDefault()
+  const btn = e.target.querySelector('button')
+  btn.disabled = true
+  $('err').textContent = ''
+  const email = String(new FormData(e.target).get('email')).trim()
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: location.origin + location.pathname,
+  })
+  btn.disabled = false
+  // Same message whether or not the email exists, so nobody can probe for accounts
+  if (error) $('err').textContent = t('resetError')
+  else $('ok').textContent = t('resetSent')
+}
+
+function Reset() {
+  return `
+    <div class="mx-auto max-w-md px-4 py-12">
+      <form id="rf" class="card space-y-4" onsubmit="doReset(event)">
+        <h1 class="text-3xl font-bold">${t('resetTitle')}</h1>
+        <input class="inp" name="p1" type="password" dir="auto" minlength="6" placeholder="${t('newPasswordPh')}" required />
+        <input class="inp" name="p2" type="password" dir="auto" minlength="6" placeholder="${t('confirmPasswordPh')}" required />
+        <p id="err" role="alert" class="text-sm text-red-600"></p>
+        <button class="btn w-full">${t('savePassword')}</button>
+      </form>
+    </div>`
+}
+
+async function doReset(e) {
+  e.preventDefault()
+  const f = new FormData(e.target)
+  const p1 = String(f.get('p1'))
+  if (p1 !== String(f.get('p2'))) return ($('err').textContent = t('passwordMismatch'))
+  const { data } = await sb.auth.getSession()
+  if (!data.session) return ($('err').textContent = t('resetExpired'))
+  const btn = e.target.querySelector('button')
+  btn.disabled = true
+  const { error } = await sb.auth.updateUser({ password: p1 })
+  if (error) {
+    btn.disabled = false
+    $('err').textContent = t('resetError')
+    return
+  }
+  alert(t('resetDone'))
+  location.hash = '#/dashboard'
+}
+
+// ==========================================================
+// ADMIN SCREEN  (#/admin)
+// Only works for accounts listed in the "admins" table (see supabase/admin.sql).
+// All data comes through admin_* database functions that re-check admin rights,
+// so opening this page without being an admin shows nothing.
+// ==========================================================
+let A
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB')
+const adminEmpty = (text) => `<p class="text-sm opacity-70">${text}</p>`
+
+function Admin() {
+  A = { tab: 'verify', loading: true, msg: '', q: '', urls: {}, pending: [], sellers: [], reviews: [], reports: [] }
+  return `<div id="adm" class="mx-auto max-w-5xl px-4 py-8"></div>`
+}
+
+// Loads everything (called on open and again after every action)
+async function adminLoad() {
+  const { data } = await sb.auth.getSession()
+  if (!data.session) {
+    location.hash = '#/login'
+    return
+  }
+  const who = await sb.rpc('is_admin')
+  if (!$('adm')) return
+  if (who.error || who.data !== true) {
+    $('adm').innerHTML = `<p class="p-8 text-center">You do not have access to this page.</p>`
+    return
+  }
+  const [pe, se, rv, rp] = await Promise.all([
+    sb.rpc('admin_pending'),
+    sb.rpc('admin_sellers'),
+    sb.rpc('admin_reviews'),
+    sb.rpc('admin_reports'),
+  ])
+  if (!$('adm')) return
+  const bad = [pe, se, rv, rp].find((r) => r.error)
+  if (bad) A.msg = 'Could not load: ' + bad.error.message
+
+  A.pending = pe.data || []
+  A.sellers = se.data || []
+  A.reviews = rv.data || []
+  A.reports = rp.data || []
+
+  // Temporary (10 minute) links to the private CNIC photos
+  A.urls = {}
+  const paths = A.pending.flatMap((x) => [x.cnic_front_path, x.cnic_back_path]).filter(Boolean)
+  if (paths.length) {
+    const su = await sb.storage.from('cnic').createSignedUrls(paths, 600)
+    ;(su.data || []).forEach((x) => {
+      if (x.signedUrl) A.urls[x.path] = x.signedUrl
+    })
+  }
+  A.loading = false
+  admin()
+}
+
+function cnicImg(path) {
+  const url = A.urls[path]
+  return url
+    ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="CNIC" class="h-40 rounded-xl border object-cover" /></a>`
+    : `<span class="text-sm opacity-70">photo missing</span>`
+}
+
+function adminBody() {
+  if (A.tab === 'verify') {
+    return A.pending.length
+      ? A.pending
+          .map(
+            (x) => `
+            <div class="card">
+              <p class="font-semibold">${esc(x.name)}</p>
+              <p class="text-sm opacity-70">${esc(x.phone)} · ${esc(x.area)} · joined ${fmtDate(x.created_at)}</p>
+              <div class="mt-3 flex flex-wrap gap-3">${cnicImg(x.cnic_front_path)}${cnicImg(x.cnic_back_path)}</div>
+              <p class="mt-3 text-xs opacity-70">Check that the name on the CNIC matches, then decide. The photos are deleted after your decision.</p>
+              <div class="mt-3 flex gap-2">
+                <button class="btn !py-1.5 text-sm" onclick="adminVerify('${x.id}','approved')">Approve</button>
+                <button class="btn-o !py-1 text-sm" onclick="adminVerify('${x.id}','rejected')">Reject</button>
+              </div>
+            </div>`,
+          )
+          .join('')
+      : adminEmpty('Nobody is waiting for verification.')
+  }
+
+  if (A.tab === 'sellers') {
+    return `
+      <input class="inp" placeholder="Search name, email or phone" value="${q(A.q)}"
+             oninput="A.q=this.value;$('slist').innerHTML=sellerRows()" />
+      <div id="slist" class="space-y-3">${sellerRows()}</div>`
+  }
+
+  if (A.tab === 'reviews') {
+    return A.reviews.length
+      ? A.reviews
+          .map(
+            (r) => `
+            <div class="card !p-4 ${r.hidden ? 'opacity-60' : ''}">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p>${'⭐'.repeat(r.rating)} ${esc(r.comment)}</p>
+                  <p class="mt-1 text-sm opacity-70">
+                    ${esc(r.reviewer_name || 'Anonymous')} on
+                    <a href="#/vendor/${r.seller_id}" class="text-brand">${esc(r.seller_name)}</a>
+                    · ${fmtDate(r.created_at)}${r.hidden ? ' · HIDDEN' : ''}
+                  </p>
+                </div>
+                <button class="btn-o !py-1 text-sm"
+                  onclick="adminDo('admin_set_review_hidden',{p_review:'${r.id}',p_hidden:${!r.hidden}})">
+                  ${r.hidden ? 'Show' : 'Hide'}
+                </button>
+              </div>
+            </div>`,
+          )
+          .join('')
+      : adminEmpty('No reviews yet.')
+  }
+
+  // reports
+  return A.reports.length
+    ? A.reports
+        .map(
+          (r) => `
+          <div class="card !p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <a href="#/vendor/${r.seller_id}" class="font-semibold text-brand">${esc(r.seller_name)}</a>
+                <p class="text-sm opacity-70">Reported ${fmtDate(r.created_at)}${r.reason ? ': ' + esc(r.reason) : ''}${r.seller_active ? '' : ' · already hidden'}</p>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn-o !py-1 text-sm"
+                  onclick="adminDo('admin_dismiss_report',{p_report:'${r.id}'})">Dismiss</button>
+                ${r.seller_active ? `<button class="btn !py-1.5 text-sm"
+                  onclick="adminDo('admin_set_active',{p_seller:'${r.seller_id}',p_active:false},'Hide this seller from the website?')">Hide seller</button>` : ''}
+              </div>
+            </div>
+          </div>`,
+        )
+        .join('')
+    : adminEmpty('No reports.')
+}
+
+function sellerRows() {
+  const s = A.q.trim().toLowerCase()
+  const rows = A.sellers
+    .filter((x) => !s || [x.name, x.email, x.phone].join(' ').toLowerCase().includes(s))
+    .slice(0, 100)
+  if (!rows.length) return adminEmpty('No sellers found.')
+  return rows
+    .map(
+      (x) => `
+      <div class="card !p-4 ${x.active ? '' : 'opacity-60'}">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <a href="#/vendor/${x.id}" class="font-semibold text-brand">${esc(x.name)}</a>
+            <p class="text-sm opacity-70">${esc(x.email)} · ${esc(x.phone)} · ${esc(x.area)}</p>
+            <p class="mt-1 text-xs">
+              ${x.verified ? '✓ verified · ' : ''}${x.verification_status === 'pending' ? '⏳ pending · ' : ''}${x.active ? '' : '🚫 hidden · '}
+              ⭐ ${x.reviews_count ? x.rating : '–'} (${x.reviews_count}) · 👁 ${x.views} · 💬 ${x.contact_clicks} · joined ${fmtDate(x.created_at)}
+            </p>
+          </div>
+          <div class="flex gap-2">
+            ${x.verified ? `<button class="btn-o !py-1 text-sm"
+              onclick="adminVerify('${x.id}','none','Remove the verified badge?')">Remove badge</button>` : ''}
+            <button class="btn-o !py-1 text-sm"
+              onclick="adminDo('admin_set_active',{p_seller:'${x.id}',p_active:${!x.active}},'${x.active ? 'Hide this seller from the website?' : ''}')">
+              ${x.active ? 'Hide' : 'Show'}
+            </button>
+          </div>
+        </div>
+      </div>`,
+    )
+    .join('')
+}
+
+function admin() {
+  if (A.loading) {
+    $('adm').innerHTML = `<p class="p-8 text-center">${t('loading')}</p>`
+    return
+  }
+  const tabs = [
+    ['verify', `Verifications (${A.pending.length})`],
+    ['sellers', `Sellers (${A.sellers.length})`],
+    ['reviews', 'Reviews'],
+    ['reports', `Reports (${A.reports.length})`],
+  ]
+  $('adm').innerHTML = `
+    <div class="flex items-center justify-between">
+      <h1 class="text-3xl font-bold">Admin</h1>
+      <a href="#/dashboard" class="text-sm text-brand">My dashboard</a>
+    </div>
+    <div class="mt-4 flex gap-2 overflow-x-auto">
+      ${tabs
+        .map(
+          ([id, label]) => `
+          <button onclick="A.tab='${id}';A.msg='';admin()"
+                  class="whitespace-nowrap rounded-xl px-4 py-2 ${A.tab === id ? 'bg-brand text-white' : 'card !p-2 !px-4'}">${label}</button>`,
+        )
+        .join('')}
+    </div>
+    ${A.msg ? `<p role="alert" class="mt-3 text-sm text-red-600">${esc(A.msg)}</p>` : ''}
+    <div class="mt-4 space-y-3">${adminBody()}</div>`
+}
+
+// Approve / reject / remove badge. CNIC photos are deleted after the decision.
+async function adminVerify(id, status, ask) {
+  if (ask && !confirm(ask)) return
+  if (status === 'rejected' && !confirm('Reject this verification?')) return
+  const item = A.pending.find((x) => x.id === id)
+  const r = await sb.rpc('admin_set_verification', { p_seller: id, p_status: status })
+  if (r.error) {
+    A.msg = 'Action failed: ' + r.error.message
+    return admin()
+  }
+  const files = item ? [item.cnic_front_path, item.cnic_back_path].filter(Boolean) : []
+  if (files.length) await sb.storage.from('cnic').remove(files)
+  A.msg = ''
+  loadVendors()
+  adminLoad()
+}
+
+// Any other admin action (hide seller, hide review, dismiss report)
+async function adminDo(fn, args, ask) {
+  if (ask && !confirm(ask)) return
+  const r = await sb.rpc(fn, args)
+  A.msg = r.error ? 'Action failed: ' + r.error.message : ''
+  loadVendors()
+  adminLoad()
 }
 
 // ==========================================================
@@ -546,7 +1316,10 @@ function dash() {
 const NotFound = () =>
   `<p class="p-20 text-center">${t('notFound')} <a href="#/" class="text-brand">${t('goHome')}</a></p>`
 
+let ready = false // becomes true once sellers have loaded
+
 function route() {
+  if (!ready) return
   const [path, qs] = (location.hash.slice(1) || '/').split('?')
   const sp = new URLSearchParams(qs || '')
   const p = path.split('/').filter(Boolean)
@@ -558,11 +1331,28 @@ function route() {
   else if (p[0] === 'login') app.innerHTML = Login()
   else if (p[0] === 'signup') app.innerHTML = Signup()
   else if (p[0] === 'dashboard') app.innerHTML = Dashboard()
+  else if (p[0] === 'forgot') app.innerHTML = Forgot()
+  else if (p[0] === 'reset') app.innerHTML = Reset()
+  else if (p[0] === 'admin') app.innerHTML = Admin()
   else app.innerHTML = NotFound()
 
   if ($('list')) list()
   if ($('sf')) sf()
-  if ($('dash')) dash()
+  if ($('dash')) dashLoad()
+  if ($('adm')) adminLoad()
+  if ($('rf')) {
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) $('err').textContent = t('resetExpired')
+    })
+  }
+  if ($('revs')) profileExtras()
+  else viewed = null
+  if ($('lf')) {
+    // Already signed in? Skip the login page.
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) location.hash = '#/dashboard'
+    })
+  }
   scrollTo(0, 0)
 }
 
@@ -575,6 +1365,7 @@ function rerender() {
     return sf()
   }
   if ($('dash')) return dash()
+  if ($('adm')) return admin()
   if ($('list')) {
     app.innerHTML = Browse(F.c, F.a, F)
     return list()
@@ -582,5 +1373,27 @@ function rerender() {
   route()
 }
 
+// Coming back from the email-confirmation link (?code=...): clean the URL
+// and open the dashboard.
+sb.auth.onAuthStateChange((event) => {
+  // Coming back from the "reset password" email
+  if (event === 'PASSWORD_RECOVERY') {
+    history.replaceState(null, '', location.pathname)
+    location.hash = '#/reset'
+    return
+  }
+  if (event === 'SIGNED_IN' && new URLSearchParams(location.search).has('code')) {
+    history.replaceState(null, '', location.pathname)
+    location.hash = '#/dashboard'
+  }
+})
+
 addEventListener('hashchange', route)
-route()
+
+// Start: load sellers first, then show the page
+app.innerHTML = `<p class="p-20 text-center">${t('loading')}</p>`
+loadVendors().then((ok) => {
+  if (!ok) console.error('Could not load sellers. Check config.js and the Supabase setup.')
+  ready = true
+  route()
+})

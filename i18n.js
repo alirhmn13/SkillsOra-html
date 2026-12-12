@@ -98,7 +98,10 @@ const I18N = {
     profileViews: 'Profile views',
     contactClicks: 'Contact clicks',
     rating: 'Rating',
-    completeness: 'Profile 70% complete. Add portfolio photos to reach more customers.',
+    completeness: (n) =>
+      n === 100
+        ? 'Your profile is complete.'
+        : `Profile ${n}% complete. Add your bio, services and portfolio photos to reach more customers.`,
     fieldName: 'Name',
     fieldArea: 'Area',
     fieldPhone: 'Phone / WhatsApp',
@@ -109,8 +112,8 @@ const I18N = {
     serviceNamePh: 'Service name',
     pricePh: 'Price',
     addService: 'Add service',
-    portfolioDrop: '📸 Drag photos of your work here, or tap to upload.',
-    portfolioNote: 'Photo upload connects when the backend is added.',
+    portfolioDrop: '📸 Tap to add photos of your work.',
+    portfolioNote: 'Up to 6 photos. They are resized automatically.',
     verifySubmitted:
       '✓ Submitted. We will review your CNIC photos and add the badge if all is well.',
     verifyInfo:
@@ -118,6 +121,57 @@ const I18N = {
     cnicFront: 'CNIC front',
     cnicBack: 'CNIC back',
     submitVerify: 'Submit for verification',
+
+    // Backend messages
+    newSeller: 'New',
+    noSellersYet: 'No sellers yet. Be the first to join!',
+    loading: 'Loading...',
+    loadError: 'Could not load. Please refresh and try again.',
+    loginError: 'Wrong email or password.',
+    confirmFirst: 'Please confirm your email first. Check your inbox for our message.',
+    logout: 'Log out',
+    emailTaken: 'This email is already registered. Try logging in.',
+    signupError: 'Could not create your profile. Please try again.',
+    badPhone: 'Enter a valid Pakistani mobile number, like 0300 1234567.',
+    checkEmail: 'Check your email',
+    checkEmailText: 'We sent you a link. Tap it to confirm your email, then log in.',
+    leaveReview: 'Leave a review',
+    yourNamePh: 'Your name (optional)',
+    commentPh: 'Write your review',
+    submitReview: 'Post review',
+    reviewThanks: 'Thank you for your review!',
+    reviewError: 'Could not post your review. Please try again in a while.',
+    anonymous: 'Anonymous customer',
+    noReviews: 'No reviews yet.',
+    saveError: 'Could not save. Please try again.',
+    uploadError: 'Upload failed. Please try again with a different photo.',
+    uploading: 'Uploading...',
+    verifyApproved: '✓ You are verified. Your profile shows the CNIC verified badge.',
+    verifyRejected: 'We could not verify your last submission. Please upload clearer photos and try again.',
+
+    // Forgot / reset password
+    forgot: 'Forgot password?',
+    forgotTitle: 'Reset your password',
+    forgotText: 'Enter your email and we will send you a link to choose a new password.',
+    sendLink: 'Send reset link',
+    resetSent: 'If this email is registered, a reset link is on its way. Check your inbox and spam folder.',
+    resetError: 'Could not complete this. Please try again in a while.',
+    resetTitle: 'Choose a new password',
+    newPasswordPh: 'New password (6+ characters)',
+    confirmPasswordPh: 'Repeat new password',
+    savePassword: 'Save new password',
+    passwordMismatch: 'The two passwords do not match.',
+    resetExpired: 'This reset link has expired or was opened in a different browser. Please request a new one.',
+    resetDone: 'Password changed. You are now logged in.',
+
+    // Delete account
+    tabAccount: 'Account',
+    deleteWarn: 'Deleting your account permanently removes your profile, services, photos and reviews from SkillsOra. This cannot be undone.',
+    deleteConfirm: 'I understand this is permanent.',
+    deleteButton: 'Delete my account',
+    wrongPassword: 'Wrong password.',
+    deleteError: 'Could not delete your account. Please try again.',
+    deleteDone: 'Your account has been deleted.',
 
     // Not found
     notFound: 'Page not found.',
@@ -217,8 +271,10 @@ const I18N = {
     profileViews: 'پروفائل ویوز',
     contactClicks: 'رابطے کے کلکس',
     rating: 'ریٹنگ',
-    completeness:
-      'آپ کا پروفائل 70٪ مکمل ہے۔ مزید گاہکوں تک پہنچنے کے لیے اپنے کام کی تصاویر شامل کریں۔',
+    completeness: (n) =>
+      n === 100
+        ? 'آپ کا پروفائل مکمل ہے۔'
+        : `آپ کا پروفائل ${n}٪ مکمل ہے۔ مزید گاہکوں تک پہنچنے کے لیے تعارف، خدمات اور اپنے کام کی تصاویر شامل کریں۔`,
     fieldName: 'نام',
     fieldArea: 'علاقہ',
     fieldPhone: 'فون / واٹس ایپ',
@@ -229,8 +285,8 @@ const I18N = {
     serviceNamePh: 'خدمت کا نام',
     pricePh: 'قیمت',
     addService: 'خدمت شامل کریں',
-    portfolioDrop: '📸 اپنے کام کی تصاویر یہاں گھسیٹیں، یا اپ لوڈ کرنے کے لیے ٹیپ کریں۔',
-    portfolioNote: 'بیک اینڈ شامل ہونے پر فوٹو اپ لوڈ کام کرے گا۔',
+    portfolioDrop: '📸 اپنے کام کی تصاویر شامل کرنے کے لیے ٹیپ کریں۔',
+    portfolioNote: 'زیادہ سے زیادہ 6 تصاویر۔ وہ خود بخود چھوٹی کر دی جاتی ہیں۔',
     verifySubmitted:
       '✓ جمع ہو گیا۔ ہم آپ کے شناختی کارڈ کی تصاویر کا جائزہ لیں گے اور سب ٹھیک ہوا تو بیج لگا دیں گے۔',
     verifyInfo:
@@ -238,6 +294,57 @@ const I18N = {
     cnicFront: 'شناختی کارڈ (سامنے)',
     cnicBack: 'شناختی کارڈ (پیچھے)',
     submitVerify: 'تصدیق کے لیے جمع کروائیں',
+
+    // Backend messages
+    newSeller: 'نئی',
+    noSellersYet: 'ابھی کوئی ہنرمند خاتون نہیں۔ سب سے پہلے شامل ہوں!',
+    loading: 'لوڈ ہو رہا ہے...',
+    loadError: 'لوڈ نہیں ہو سکا۔ براہِ کرم صفحہ ریفریش کر کے دوبارہ کوشش کریں۔',
+    loginError: 'ای میل یا پاس ورڈ غلط ہے۔',
+    confirmFirst: 'پہلے اپنی ای میل کی تصدیق کریں۔ اپنے ان باکس میں ہمارا پیغام دیکھیں۔',
+    logout: 'لاگ آؤٹ',
+    emailTaken: 'یہ ای میل پہلے سے رجسٹرڈ ہے۔ لاگ اِن کر کے دیکھیں۔',
+    signupError: 'آپ کا پروفائل نہیں بن سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
+    badPhone: 'درست پاکستانی موبائل نمبر لکھیں، جیسے 0300 1234567۔',
+    checkEmail: 'اپنی ای میل دیکھیں',
+    checkEmailText: 'ہم نے آپ کو ایک لنک بھیجا ہے۔ ای میل کی تصدیق کے لیے اس پر ٹیپ کریں، پھر لاگ اِن کریں۔',
+    leaveReview: 'جائزہ لکھیں',
+    yourNamePh: 'آپ کا نام (اختیاری)',
+    commentPh: 'اپنا جائزہ لکھیں',
+    submitReview: 'جائزہ بھیجیں',
+    reviewThanks: 'آپ کے جائزے کا شکریہ!',
+    reviewError: 'آپ کا جائزہ نہیں بھیجا جا سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
+    anonymous: 'گمنام گاہک',
+    noReviews: 'ابھی کوئی جائزہ نہیں۔',
+    saveError: 'محفوظ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
+    uploadError: 'اپ لوڈ نہیں ہو سکا۔ کوئی اور تصویر آزما کر دیکھیں۔',
+    uploading: 'اپ لوڈ ہو رہا ہے...',
+    verifyApproved: '✓ آپ تصدیق شدہ ہیں۔ آپ کے پروفائل پر شناختی کارڈ سے تصدیق کا بیج نظر آتا ہے۔',
+    verifyRejected: 'ہم آپ کی پچھلی جمع کروائی گئی تصاویر کی تصدیق نہیں کر سکے۔ براہِ کرم زیادہ صاف تصاویر اپ لوڈ کریں۔',
+
+    // Forgot / reset password
+    forgot: 'پاس ورڈ بھول گئے؟',
+    forgotTitle: 'اپنا پاس ورڈ ری سیٹ کریں',
+    forgotText: 'اپنی ای میل لکھیں، ہم آپ کو نیا پاس ورڈ بنانے کا لنک بھیجیں گے۔',
+    sendLink: 'ری سیٹ لنک بھیجیں',
+    resetSent: 'اگر یہ ای میل رجسٹرڈ ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔ اپنا ان باکس اور اسپام فولڈر دیکھیں۔',
+    resetError: 'یہ کام مکمل نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
+    resetTitle: 'نیا پاس ورڈ منتخب کریں',
+    newPasswordPh: 'نیا پاس ورڈ (کم از کم 6 حروف)',
+    confirmPasswordPh: 'نیا پاس ورڈ دوبارہ لکھیں',
+    savePassword: 'نیا پاس ورڈ محفوظ کریں',
+    passwordMismatch: 'دونوں پاس ورڈ ایک جیسے نہیں ہیں۔',
+    resetExpired: 'یہ ری سیٹ لنک ختم ہو چکا ہے یا کسی دوسرے براؤزر میں کھولا گیا تھا۔ براہِ کرم نیا لنک منگوائیں۔',
+    resetDone: 'پاس ورڈ تبدیل ہو گیا۔ آپ لاگ اِن ہیں۔',
+
+    // Delete account
+    tabAccount: 'اکاؤنٹ',
+    deleteWarn: 'اکاؤنٹ ڈیلیٹ کرنے سے آپ کا پروفائل، خدمات، تصاویر اور جائزے SkillsOra سے ہمیشہ کے لیے ہٹ جائیں گے۔ اسے واپس نہیں کیا جا سکتا۔',
+    deleteConfirm: 'میں سمجھتی ہوں کہ یہ ہمیشہ کے لیے ہے۔',
+    deleteButton: 'میرا اکاؤنٹ ڈیلیٹ کریں',
+    wrongPassword: 'پاس ورڈ غلط ہے۔',
+    deleteError: 'آپ کا اکاؤنٹ ڈیلیٹ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
+    deleteDone: 'آپ کا اکاؤنٹ ڈیلیٹ ہو گیا ہے۔',
 
     // Not found
     notFound: 'صفحہ نہیں ملا۔',

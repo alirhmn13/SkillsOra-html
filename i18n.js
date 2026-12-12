@@ -11,6 +11,7 @@ const I18N = {
   en: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - Skilled women of Lahore, one place',
+    tagline: 'Skills for women',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
     joinSeller: 'Join as a seller',
@@ -20,14 +21,12 @@ const I18N = {
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
 
     // Landing page
-    heroTitle: 'Find trusted services near you',
+    heroTitle: 'Your skill. Our platform.<br/>Endless opportunities.',
     heroText:
-      'Discover skilled professionals, explore their work, compare prices and connect with the right people.',
+      'Find trusted women in your part of Lahore for stitching, baking, mehndi and more. Contact them directly, with no middle person.',
     anySkill: 'Any skill',
     anywhereLahore: 'Anywhere in Lahore',
-    findServices: 'Find services',
-    joinPrompt: 'Are you a skilled professional?',
-    joinLink: 'Join SkillsOra →',
+    search: 'Search',
     servicesHeading: 'Services you can find on SkillsOra',
     topRated: 'Top-rated near you',
     step1Title: 'Search by skill and area',
@@ -131,6 +130,7 @@ const I18N = {
   ur: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - لاہور کی ہنرمند خواتین، ایک ہی جگہ',
+    tagline: 'خواتین کے لیے ہنر',
     navBrowse: 'ہنر تلاش کریں',
     navLogin: 'لاگ اِن',
     joinSeller: 'بطور ہنرمند شامل ہوں',
@@ -140,14 +140,12 @@ const I18N = {
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
 
     // Landing page
-    heroTitle: 'اپنے قریب قابلِ اعتماد خدمات تلاش کریں',
+    heroTitle: 'آپ کا ہنر، ہمارا پلیٹ فارم،<br/>لامحدود مواقع۔',
     heroText:
-      'ہنرمند پیشہ ور افراد کو دریافت کریں، ان کا کام دیکھیں، قیمتوں کا موازنہ کریں اور صحیح لوگوں سے رابطہ کریں۔',
+      'لاہور میں اپنے علاقے کی قابلِ اعتماد خواتین سے سلائی، بیکنگ، مہندی اور بہت کچھ کروائیں۔ ان سے براہِ راست رابطہ کریں، بیچ میں کوئی واسطہ نہیں۔',
     anySkill: 'کوئی بھی ہنر',
     anywhereLahore: 'لاہور میں کہیں بھی',
-    findServices: 'خدمات تلاش کریں',
-    joinPrompt: 'کیا آپ ایک ہنرمند پیشہ ور ہیں؟',
-    joinLink: 'SkillsOra میں شامل ہوں ←',
+    search: 'تلاش کریں',
     servicesHeading: 'SkillsOra پر دستیاب خدمات',
     topRated: 'آپ کے قریب اعلیٰ ریٹنگ والی',
     step1Title: 'ہنر اور علاقے کے مطابق تلاش کریں',

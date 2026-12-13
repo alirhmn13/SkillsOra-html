@@ -28,6 +28,7 @@ async function loadVendors() {
   const { data, error } = await sb
     .from('sellers')
     .select('id,name,cats,area,bio,phone,verified,rating,reviews_count,services(name,price)')
+    .eq('active', true) // hidden sellers (e.g. the admin profile) never show on the site
     .order('created_at', { ascending: false })
   if (error) {
     console.error(error)
@@ -341,16 +342,7 @@ function Profile(id) {
           <h2 class="mt-6 text-2xl font-semibold">${t('reviews')}</h2>
           <div id="revs" data-id="${v.id}" class="mt-2 space-y-2"></div>
 
-          <form class="card mt-4 space-y-3" onsubmit="submitReview(event,'${v.id}')">
-            <h3 class="text-lg font-semibold">${t('leaveReview')}</h3>
-            <select name="rating" class="inp">
-              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${'⭐'.repeat(n)}</option>`).join('')}
-            </select>
-            <input name="name" class="inp" dir="auto" maxlength="60" placeholder="${t('yourNamePh')}" />
-            <textarea name="comment" rows="3" class="inp" dir="auto" maxlength="500" required
-                      placeholder="${t('commentPh')}"></textarea>
-            <button class="btn">${t('submitReview')}</button>
-          </form>
+          <div id="revform" class="mt-4"></div>
         </div>
 
         <!-- Contact box -->
@@ -410,6 +402,70 @@ async function profileExtras() {
       )
       .join('')
   }
+
+  reviewBox(id)
+}
+
+// Shows the review form to logged-in people, a login prompt to everyone else
+async function reviewBox(id) {
+  const { data } = await sb.auth.getSession()
+  if (!$('revform') || $('revs')?.dataset.id !== id) return
+  const box = $('revform')
+
+  if (!data.session) {
+    box.innerHTML = `
+      <div class="card space-y-3">
+        <h3 class="text-lg font-semibold">${t('leaveReview')}</h3>
+        <p class="text-sm">${t('loginToReview')}</p>
+        <div class="flex flex-wrap gap-2">
+          <a href="#/login" class="btn" onclick="rememberPage()">${t('navLogin')}</a>
+          <a href="#/join" class="btn-o" onclick="rememberPage()">${t('createCustomer')}</a>
+        </div>
+      </div>`
+    return
+  }
+  if (data.session.user.id === id) return // her own profile
+
+  const r = await sb.rpc('my_review', { p_seller: id })
+  if (!$('revform') || $('revs')?.dataset.id !== id) return
+  const mine = r.data && r.data[0]
+  box.innerHTML = `
+    <form class="card space-y-3" onsubmit="submitReview(event,'${id}')">
+      <h3 class="text-lg font-semibold">${mine ? t('editReview') : t('leaveReview')}</h3>
+      <select name="rating" class="inp">
+        ${[5, 4, 3, 2, 1]
+          .map((n) => `<option value="${n}" ${mine && mine.rating === n ? 'selected' : ''}>${'⭐'.repeat(n)}</option>`)
+          .join('')}
+      </select>
+      <textarea name="comment" rows="3" class="inp" dir="auto" maxlength="500" required
+                placeholder="${t('commentPh')}">${esc(mine ? mine.comment : '')}</textarea>
+      <label class="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="anon" class="mt-1 accent-brand" ${mine && mine.anonymous ? 'checked' : ''} />
+        ${t('hideMyName')}
+      </label>
+      <p class="text-xs opacity-70">${t('nameShownNote')}</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn">${mine ? t('updateReview') : t('submitReview')}</button>
+        ${mine ? `<button type="button" class="btn-o" onclick="deleteReview('${id}')">${t('deleteReview')}</button>` : ''}
+      </div>
+    </form>`
+}
+
+// Remembers which profile she was on, so login brings her back to it
+function rememberPage() {
+  try {
+    sessionStorage.setItem('skillsora-return', location.hash)
+  } catch (e) {}
+}
+function afterLoginPath() {
+  try {
+    const b = sessionStorage.getItem('skillsora-return')
+    if (b && /^#\/vendor\/[\w-]+$/.test(b)) {
+      sessionStorage.removeItem('skillsora-return')
+      return b
+    }
+  } catch (e) {}
+  return '#/dashboard'
 }
 
 async function submitReview(e, id) {
@@ -418,17 +474,25 @@ async function submitReview(e, id) {
   const f = new FormData(form)
   const btn = form.querySelector('button')
   btn.disabled = true
-  const { error } = await sb.from('reviews').insert({
-    seller_id: id,
-    rating: +f.get('rating'),
-    comment: String(f.get('comment')).trim(),
-    reviewer_name: String(f.get('name')).trim() || null,
+  const { error } = await sb.rpc('save_review', {
+    p_seller: id,
+    p_rating: +f.get('rating'),
+    p_comment: String(f.get('comment')).trim(),
+    p_anonymous: f.get('anon') === 'on',
   })
   btn.disabled = false
   if (error) return alert(t('reviewError'))
   alert(t('reviewThanks'))
   await loadVendors()
   route() // redraws the profile with the new rating and review
+}
+
+async function deleteReview(id) {
+  if (!confirm(t('deleteReviewAsk'))) return
+  const { error } = await sb.rpc('delete_my_review', { p_seller: id })
+  if (error) return alert(t('reviewError'))
+  await loadVendors()
+  route()
 }
 
 const trackContact = (id) => sb.rpc('track_contact', { p_seller: id }).then(() => {})
@@ -454,6 +518,9 @@ function Login() {
         <p class="text-center text-sm">
           ${t('newHere')} <a href="#/signup" class="font-semibold text-brand">${t('createSeller')}</a>
         </p>
+        <p class="text-center text-sm">
+          ${t('newCustomer')} <a href="#/join" class="font-semibold text-brand">${t('createCustomer')}</a>
+        </p>
       </form>
     </div>`
 }
@@ -472,7 +539,7 @@ async function login(e) {
     $('err').textContent = /confirm/i.test(error.message) ? t('confirmFirst') : t('loginError')
     return
   }
-  location.hash = '#/dashboard'
+  location.hash = afterLoginPath()
 }
 
 async function logout() {
@@ -651,7 +718,21 @@ async function dashLoad() {
   ])
   if (!$('dash')) return
   if (s.error) {
-    $('dash').innerHTML = `<p class="p-8 md:col-span-2">${t('loadError')}</p>`
+    console.error('Dashboard load error:', s.error)
+    // An admin account with no seller profile goes straight to the admin screen
+    if (s.error.code === 'PGRST116') {
+      if (adm.data === true) {
+        location.hash = '#/admin'
+        return
+      }
+      // A customer (no seller profile) goes to the customer account page
+      const c = await sb.from('customers').select('id').eq('id', uid).maybeSingle()
+      if (c.data) {
+        location.hash = '#/account'
+        return
+      }
+    }
+    $('dash').innerHTML = `<p class="p-8 md:col-span-2">${t('loadError')} [${esc(s.error.message)}]</p>`
     return
   }
   D.uid = uid
@@ -1014,6 +1095,117 @@ async function deleteAccount(e) {
 }
 
 // ==========================================================
+// CUSTOMER ACCOUNTS (#/join and #/account)
+// Customers only need an account to leave reviews.
+// ==========================================================
+function Join() {
+  return `
+    <div class="mx-auto max-w-md px-4 py-12">
+      <form id="jf" class="card space-y-4" onsubmit="joinCustomer(event)">
+        <h1 class="text-3xl font-bold">${t('customerJoinTitle')}</h1>
+        <p class="text-sm opacity-80">${t('customerJoinText')}</p>
+        <input class="inp" name="name" dir="auto" maxlength="60" minlength="2" placeholder="${t('fullName')}" required />
+        <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" required />
+        <input class="inp" name="password" type="password" dir="auto" minlength="6" placeholder="${t('passwordPh')}" required />
+        <p id="err" role="alert" class="text-sm text-red-600"></p>
+        <button class="btn w-full">${t('createAccount')}</button>
+        <p class="text-center text-sm">
+          ${t('haveAccount')} <a href="#/login" class="font-semibold text-brand">${t('navLogin')}</a>
+        </p>
+      </form>
+    </div>`
+}
+
+async function joinCustomer(e) {
+  e.preventDefault()
+  const form = e.target
+  const f = new FormData(form)
+  const btn = form.querySelector('button')
+  btn.disabled = true
+  const { data, error } = await sb.auth.signUp({
+    email: String(f.get('email')).trim(),
+    password: String(f.get('password')),
+    options: {
+      emailRedirectTo: location.origin + location.pathname,
+      data: { name: String(f.get('name')).trim(), role: 'customer' },
+    },
+  })
+  if (error || data.user?.identities?.length === 0) {
+    btn.disabled = false
+    console.error('Customer signup error:', error)
+    const msg = error?.message || ''
+    const taken = data?.user?.identities?.length === 0 || /registered/i.test(msg)
+    $('err').textContent = taken ? t('emailTaken') : t('signupError') + (msg ? ` [${msg}]` : '')
+    return
+  }
+  if (data.session) location.hash = afterLoginPath()
+  else
+    form.innerHTML = `
+      <h1 class="text-3xl font-bold">${t('checkEmail')}</h1>
+      <p>${t('checkEmailText')}</p>`
+}
+
+function Account() {
+  return `<div id="acc" class="mx-auto max-w-xl px-4 py-12"></div>`
+}
+
+async function accountLoad() {
+  const { data } = await sb.auth.getSession()
+  if (!data.session) {
+    location.hash = '#/login'
+    return
+  }
+  const uid = data.session.user.id
+  const c = await sb.from('customers').select('name').eq('id', uid).maybeSingle()
+  if (!$('acc')) return
+  if (!c.data) {
+    location.hash = '#/dashboard' // sellers have their own dashboard
+    return
+  }
+  $('acc').innerHTML = `
+    <div class="card space-y-4">
+      <h1 class="text-3xl font-bold">${t('accountHello', esc(c.data.name))}</h1>
+      <p class="text-sm">${esc(data.session.user.email)}</p>
+      <p class="text-sm opacity-80">${t('accountText')}</p>
+      <div class="flex flex-wrap gap-2">
+        <a href="#/browse" class="btn">${t('navBrowse')}</a>
+        <button class="btn-o" onclick="logout()">${t('logout')}</button>
+      </div>
+    </div>
+    <form class="card mt-6 space-y-3" onsubmit="deleteCustomerAccount(event)">
+      <h2 class="text-xl font-semibold">${t('deleteButton')}</h2>
+      <p class="text-sm">${t('deleteWarnCustomer')}</p>
+      <input id="dpw" type="password" dir="auto" class="inp" placeholder="${t('password')}" required />
+      <label class="flex items-start gap-2 text-sm">
+        <input type="checkbox" required class="mt-1 accent-brand" />${t('deleteConfirm')}
+      </label>
+      <button class="btn !bg-red-600">${t('deleteButton')}</button>
+      <p id="err" role="alert" class="text-sm text-red-600"></p>
+    </form>`
+}
+
+async function deleteCustomerAccount(e) {
+  e.preventDefault()
+  const password = $('dpw').value
+  const btn = e.target.querySelector('button')
+  btn.disabled = true
+  const fail = (m) => {
+    btn.disabled = false
+    $('err').textContent = m
+  }
+  const me = await sb.auth.getUser()
+  if (me.error || !me.data.user) return fail(t('deleteError'))
+  const check = await sb.auth.signInWithPassword({ email: me.data.user.email, password })
+  if (check.error) return fail(t('wrongPassword'))
+  const r = await sb.rpc('delete_my_account')
+  if (r.error) return fail(t('deleteError'))
+  await sb.auth.signOut({ scope: 'local' })
+  alert(t('deleteDone'))
+  await loadVendors()
+  location.hash = '#/'
+}
+
+// ==========================================================
 // FORGOT / RESET PASSWORD
 // 1. #/forgot  she enters her email and gets a link
 // 2. the link opens the site, Supabase signs her in for password reset only,
@@ -1334,6 +1526,8 @@ function route() {
   else if (p[0] === 'login') app.innerHTML = Login()
   else if (p[0] === 'signup') app.innerHTML = Signup()
   else if (p[0] === 'dashboard') app.innerHTML = Dashboard()
+  else if (p[0] === 'join') app.innerHTML = Join()
+  else if (p[0] === 'account') app.innerHTML = Account()
   else if (p[0] === 'forgot') app.innerHTML = Forgot()
   else if (p[0] === 'reset') app.innerHTML = Reset()
   else if (p[0] === 'admin') app.innerHTML = Admin()
@@ -1343,6 +1537,7 @@ function route() {
   if ($('sf')) sf()
   if ($('dash')) dashLoad()
   if ($('adm')) adminLoad()
+  if ($('acc')) accountLoad()
   if ($('rf')) {
     sb.auth.getSession().then(({ data }) => {
       if (!data.session) $('err').textContent = t('resetExpired')
@@ -1387,7 +1582,7 @@ sb.auth.onAuthStateChange((event) => {
   }
   if (event === 'SIGNED_IN' && new URLSearchParams(location.search).has('code')) {
     history.replaceState(null, '', location.pathname)
-    location.hash = '#/dashboard'
+    location.hash = afterLoginPath()
   }
 })
 

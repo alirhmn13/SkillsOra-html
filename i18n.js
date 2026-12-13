@@ -11,7 +11,7 @@ const I18N = {
   en: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - Skilled women of Lahore, one place',
-    tagline: 'Turning Skills into Opportunities',
+    tagline: 'Skills for women',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
     joinSeller: 'Join as a seller',
@@ -21,7 +21,7 @@ const I18N = {
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
 
     // Landing page
-    heroTitle: 'Your skill. Your platform.<br/>Endless opportunities.',
+    heroTitle: 'Your skill. Our platform.<br/>Endless opportunities.',
     heroText:
       'Find trusted women in your part of Lahore for stitching, baking, mehndi and more. Contact them directly, with no middle person.',
     anySkill: 'Any skill',
@@ -173,6 +173,24 @@ const I18N = {
     deleteError: 'Could not delete your account. Please try again.',
     deleteDone: 'Your account has been deleted.',
 
+    // Customer accounts and reviews
+    haveAccount: 'Already have an account?',
+    loginToReview: 'Log in or create a free customer account to leave a review.',
+    createCustomer: 'Create a customer account',
+    newCustomer: 'Just want to leave reviews?',
+    createAccount: 'Create account',
+    customerJoinTitle: 'Create a customer account',
+    customerJoinText: 'Free. You only need an account to leave reviews. Browsing never needs one.',
+    editReview: 'Your review',
+    updateReview: 'Update review',
+    deleteReview: 'Delete my review',
+    deleteReviewAsk: 'Delete your review?',
+    hideMyName: 'Post without my name',
+    nameShownNote: 'Your name is shown with your review unless you tick the box. One review per seller; you can edit it later.',
+    accountHello: (n) => `Hello, ${n}`,
+    accountText: 'You can leave reviews on seller profiles.',
+    deleteWarnCustomer: 'Deleting your account permanently removes your account and the reviews you wrote. This cannot be undone.',
+
     // Not found
     notFound: 'Page not found.',
     goHome: 'Go home',
@@ -194,7 +212,7 @@ const I18N = {
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
 
     // Landing page
-    heroTitle: 'آپ کا ہنر، آپ کا پلیٹ فارم،<br/>لامحدود مواقع۔',
+    heroTitle: 'آپ کا ہنر، ہمارا پلیٹ فارم،<br/>لامحدود مواقع۔',
     heroText:
       'لاہور میں اپنے علاقے کی قابلِ اعتماد خواتین سے سلائی، بیکنگ، مہندی اور بہت کچھ کروائیں۔ ان سے براہِ راست رابطہ کریں، بیچ میں کوئی واسطہ نہیں۔',
     anySkill: 'کوئی بھی ہنر',
@@ -345,6 +363,24 @@ const I18N = {
     wrongPassword: 'پاس ورڈ غلط ہے۔',
     deleteError: 'آپ کا اکاؤنٹ ڈیلیٹ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
     deleteDone: 'آپ کا اکاؤنٹ ڈیلیٹ ہو گیا ہے۔',
+
+    // Customer accounts and reviews
+    haveAccount: 'پہلے سے اکاؤنٹ ہے؟',
+    loginToReview: 'جائزہ لکھنے کے لیے لاگ اِن کریں یا مفت کسٹمر اکاؤنٹ بنائیں۔',
+    createCustomer: 'کسٹمر اکاؤنٹ بنائیں',
+    newCustomer: 'صرف جائزے لکھنا چاہتے ہیں؟',
+    createAccount: 'اکاؤنٹ بنائیں',
+    customerJoinTitle: 'کسٹمر اکاؤنٹ بنائیں',
+    customerJoinText: 'مفت۔ اکاؤنٹ صرف جائزہ لکھنے کے لیے درکار ہے۔ دیکھنے کے لیے کبھی ضرورت نہیں۔',
+    editReview: 'آپ کا جائزہ',
+    updateReview: 'جائزہ اپ ڈیٹ کریں',
+    deleteReview: 'میرا جائزہ ڈیلیٹ کریں',
+    deleteReviewAsk: 'کیا اپنا جائزہ ڈیلیٹ کریں؟',
+    hideMyName: 'میرا نام ظاہر کیے بغیر بھیجیں',
+    nameShownNote: 'جب تک آپ باکس پر نشان نہ لگائیں، آپ کا نام جائزے کے ساتھ دکھایا جائے گا۔ ہر ہنرمند خاتون کے لیے ایک جائزہ؛ آپ بعد میں اسے بدل سکتی ہیں۔',
+    accountHello: (n) => `خوش آمدید، ${n}`,
+    accountText: 'آپ ہنرمند خواتین کے پروفائلز پر جائزے لکھ سکتی ہیں۔',
+    deleteWarnCustomer: 'اکاؤنٹ ڈیلیٹ کرنے سے آپ کا اکاؤنٹ اور آپ کے لکھے ہوئے جائزے ہمیشہ کے لیے ہٹ جائیں گے۔ اسے واپس نہیں کیا جا سکتا۔',
 
     // Not found
     notFound: 'صفحہ نہیں ملا۔',

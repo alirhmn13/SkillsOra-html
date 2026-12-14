@@ -194,7 +194,7 @@ const I18N = {
     // Sign-up choice page
     signupChoiceTitle: 'Join SkillsOra',
     signupChoiceText: 'How would you like to use SkillsOra?',
-    chooseSellerTitle: 'I have a skill and want to sell it',
+    chooseSellerTitle: 'I have a skill',
     chooseSellerText: 'Create a free seller profile and start earning from home.',
     chooseCustomerTitle: 'I’m a customer',
     chooseCustomerText: 'Create an account to leave reviews. Browsing never needs one.',
@@ -393,7 +393,7 @@ const I18N = {
     // Sign-up choice page
     signupChoiceTitle: 'SkillsOra میں شامل ہوں',
     signupChoiceText: 'آپ SkillsOra کیسے استعمال کرنا چاہتی ہیں؟',
-    chooseSellerTitle: 'میرے پاس ہنر ہے اور میں اسے بیچنا چاہتی ہوں',
+    chooseSellerTitle: 'میرے پاس ہنر ہے ',
     chooseSellerText: 'مفت ہنرمند پروفائل بنائیں اور گھر بیٹھے کمانا شروع کریں۔',
     chooseCustomerTitle: 'میں گاہک ہوں',
     chooseCustomerText: 'جائزے لکھنے کے لیے اکاؤنٹ بنائیں۔ دیکھنے کے لیے کبھی ضرورت نہیں۔',

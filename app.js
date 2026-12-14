@@ -214,7 +214,7 @@ function Landing() {
     <section class="mx-auto mt-16 max-w-4xl rounded-3xl bg-brand p-10 text-center text-white">
       <h2 class="text-3xl font-semibold">${t('ctaTitle')}</h2>
       <p class="mt-2 opacity-90">${t('ctaText')}</p>
-      <a href="#/signup" class="mt-5 inline-block rounded-full bg-white px-6 py-3 font-semibold text-brand">
+      <a href="#/signup/seller" class="mt-5 inline-block rounded-full bg-white px-6 py-3 font-semibold text-brand">
         ${t('ctaButton')}
       </a>
     </section>`
@@ -516,7 +516,7 @@ function Login() {
         <p id="err" role="alert" class="text-sm text-red-600"></p>
         <button class="btn w-full">${t('navLogin')}</button>
         <p class="text-center text-sm">
-          ${t('newHere')} <a href="#/signup" class="font-semibold text-brand">${t('createSeller')}</a>
+          ${t('newHere')} <a href="#/signup/seller" class="font-semibold text-brand">${t('createSeller')}</a>
         </p>
         <p class="text-center text-sm">
           ${t('newCustomer')} <a href="#/join" class="font-semibold text-brand">${t('createCustomer')}</a>
@@ -552,6 +552,32 @@ async function logout() {
 // S keeps the step, chosen skills and typed values.
 // ==========================================================
 let S
+
+// The "Sign up" page: choose between selling a skill and joining as a customer
+function SignupChoice() {
+  return `
+    <div class="mx-auto max-w-3xl px-4 py-12">
+      <h1 class="text-center text-4xl font-bold">${t('signupChoiceTitle')}</h1>
+      <p class="mt-2 text-center opacity-80">${t('signupChoiceText')}</p>
+      <div class="mt-8 grid gap-4 sm:grid-cols-2">
+        <a href="#/signup/seller" class="card text-center">
+          <div class="text-5xl">🧵</div>
+          <h2 class="mt-3 text-2xl font-semibold">${t('chooseSellerTitle')}</h2>
+          <p class="mt-2 text-sm opacity-80">${t('chooseSellerText')}</p>
+          <span class="btn mt-4">${t('createSeller')}</span>
+        </a>
+        <a href="#/join" class="card text-center">
+          <div class="text-5xl">🛍️</div>
+          <h2 class="mt-3 text-2xl font-semibold">${t('chooseCustomerTitle')}</h2>
+          <p class="mt-2 text-sm opacity-80">${t('chooseCustomerText')}</p>
+          <span class="btn-o mt-4">${t('createCustomer')}</span>
+        </a>
+      </div>
+      <p class="mt-8 text-center text-sm">
+        ${t('haveAccount')} <a href="#/login" class="font-semibold text-brand">${t('navLogin')}</a>
+      </p>
+    </div>`
+}
 
 function Signup() {
   S = { step: 1, skills: [], f: {} }
@@ -1524,7 +1550,8 @@ function route() {
   else if (p[0] === 'skill') app.innerHTML = Browse(p[1])
   else if (p[0] === 'vendor') app.innerHTML = Profile(p[1])
   else if (p[0] === 'login') app.innerHTML = Login()
-  else if (p[0] === 'signup') app.innerHTML = Signup()
+  else if (p[0] === 'signup' && p[1] === 'seller') app.innerHTML = Signup()
+  else if (p[0] === 'signup') app.innerHTML = SignupChoice()
   else if (p[0] === 'dashboard') app.innerHTML = Dashboard()
   else if (p[0] === 'join') app.innerHTML = Join()
   else if (p[0] === 'account') app.innerHTML = Account()

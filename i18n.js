@@ -14,8 +14,8 @@ const I18N = {
     tagline: 'Skills for women',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
-    joinSeller: 'Join as a seller',
-    joinShort: 'Join',
+    joinSeller: 'Sign up',
+    joinShort: 'Sign up',
     switchLang: 'Switch language',
     nightMode: 'Night mode',
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
@@ -191,6 +191,14 @@ const I18N = {
     accountText: 'You can leave reviews on seller profiles.',
     deleteWarnCustomer: 'Deleting your account permanently removes your account and the reviews you wrote. This cannot be undone.',
 
+    // Sign-up choice page
+    signupChoiceTitle: 'Join SkillsOra',
+    signupChoiceText: 'How would you like to use SkillsOra?',
+    chooseSellerTitle: 'I have a skill and want to sell it',
+    chooseSellerText: 'Create a free seller profile and start earning from home.',
+    chooseCustomerTitle: 'I’m a customer',
+    chooseCustomerText: 'Create an account to leave reviews. Browsing never needs one.',
+
     // Not found
     notFound: 'Page not found.',
     goHome: 'Go home',
@@ -205,8 +213,8 @@ const I18N = {
     tagline: 'خواتین کے لیے ہنر',
     navBrowse: 'ہنر تلاش کریں',
     navLogin: 'لاگ اِن',
-    joinSeller: 'بطور ہنرمند شامل ہوں',
-    joinShort: 'شامل ہوں',
+    joinSeller: 'سائن اپ',
+    joinShort: 'سائن اپ',
     switchLang: 'زبان تبدیل کریں',
     nightMode: 'نائٹ موڈ',
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
@@ -381,6 +389,14 @@ const I18N = {
     accountHello: (n) => `خوش آمدید، ${n}`,
     accountText: 'آپ ہنرمند خواتین کے پروفائلز پر جائزے لکھ سکتی ہیں۔',
     deleteWarnCustomer: 'اکاؤنٹ ڈیلیٹ کرنے سے آپ کا اکاؤنٹ اور آپ کے لکھے ہوئے جائزے ہمیشہ کے لیے ہٹ جائیں گے۔ اسے واپس نہیں کیا جا سکتا۔',
+
+    // Sign-up choice page
+    signupChoiceTitle: 'SkillsOra میں شامل ہوں',
+    signupChoiceText: 'آپ SkillsOra کیسے استعمال کرنا چاہتی ہیں؟',
+    chooseSellerTitle: 'میرے پاس ہنر ہے اور میں اسے بیچنا چاہتی ہوں',
+    chooseSellerText: 'مفت ہنرمند پروفائل بنائیں اور گھر بیٹھے کمانا شروع کریں۔',
+    chooseCustomerTitle: 'میں گاہک ہوں',
+    chooseCustomerText: 'جائزے لکھنے کے لیے اکاؤنٹ بنائیں۔ دیکھنے کے لیے کبھی ضرورت نہیں۔',
 
     // Not found
     notFound: 'صفحہ نہیں ملا۔',

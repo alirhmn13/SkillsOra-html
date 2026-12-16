@@ -11,9 +11,10 @@ const I18N = {
   en: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - Skilled women of Lahore, one place',
-    tagline: 'Turning Skills into Oppurtunities',
+    tagline: 'Skills for women',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
+    navDashboard: 'My dashboard',
     joinSeller: 'Sign up',
     joinShort: 'Sign up',
     switchLang: 'Switch language',
@@ -21,7 +22,7 @@ const I18N = {
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
 
     // Landing page
-    heroTitle: 'Your skill. Your platform.<br/>Endless opportunities.',
+    heroTitle: 'Your skill. Our platform.<br/>Endless opportunities.',
     heroText:
       'Find trusted women in your part of Lahore for stitching, baking, mehndi and more. Contact them directly, with no middle person.',
     anySkill: 'Any skill',
@@ -101,7 +102,7 @@ const I18N = {
     completeness: (n) =>
       n === 100
         ? 'Your profile is complete.'
-        : `Profile ${n}% complete. Add your bio, services and portfolio photos to reach more customers.`,
+        : `Profile ${n}% complete. Add your photo, bio, services and portfolio photos to reach more customers.`,
     fieldName: 'Name',
     fieldArea: 'Area',
     fieldPhone: 'Phone / WhatsApp',
@@ -112,8 +113,9 @@ const I18N = {
     serviceNamePh: 'Service name',
     pricePh: 'Price',
     addService: 'Add service',
-    portfolioDrop: '📸 Tap to add photos of your work.',
-    portfolioNote: 'Up to 6 photos. They are resized automatically.',
+    portfolioDrop: 'Add photos of your work',
+    portfolioNote:
+      'Up to 6 photos. Clear, well-lit photos of your finished work help customers trust you. They are resized automatically.',
     verifySubmitted:
       '✓ Submitted. We will review your CNIC photos and add the badge if all is well.',
     verifyInfo:
@@ -164,6 +166,26 @@ const I18N = {
     resetExpired: 'This reset link has expired or was opened in a different browser. Please request a new one.',
     resetDone: 'Password changed. You are now logged in.',
 
+    // Skill cards on the front page
+    sellersCount: (n) => `${n} seller${n !== 1 ? 's' : ''}`,
+    viewSkill: 'See sellers',
+
+    // Profile photo and portfolio
+    profilePhoto: 'Profile photo',
+    profilePhotoHelp:
+      'Add a clear photo of yourself. It shows next to your name, and we crop it to a circle automatically.',
+    addPhoto: 'Add photo',
+    changePhoto: 'Change photo',
+    removePhoto: 'Remove photo',
+    removePhotoAsk: 'Remove this photo?',
+    photoError: 'Could not save your photo. Please try a different photo.',
+    photosCount: (n, max) => `${n} of ${max} photos added`,
+    portfolioFull: 'You have added the maximum number of photos. Remove one to add another.',
+    portfolioDropHint: 'Tap to choose photos, or drag and drop them here.',
+    uploadingN: (i, n) => `Uploading photo ${i} of ${n}...`,
+    viewPhoto: 'View photo',
+    close: 'Close',
+
     // Delete account
     tabAccount: 'Account',
     deleteWarn: 'Deleting your account permanently removes your profile, services, photos and reviews from SkillsOra. This cannot be undone.',
@@ -175,6 +197,8 @@ const I18N = {
 
     // Customer accounts and reviews
     haveAccount: 'Already have an account?',
+    contactLocked: 'Log in or create a free customer account to see how to contact her.',
+    contactError: 'Could not load contact details. Please try again.',
     loginToReview: 'Log in or create a free customer account to leave a review.',
     createCustomer: 'Create a customer account',
     newCustomer: 'Just want to leave reviews?',
@@ -194,7 +218,7 @@ const I18N = {
     // Sign-up choice page
     signupChoiceTitle: 'Join SkillsOra',
     signupChoiceText: 'How would you like to use SkillsOra?',
-    chooseSellerTitle: 'I have a skill',
+    chooseSellerTitle: 'I have a skill and want to sell it',
     chooseSellerText: 'Create a free seller profile and start earning from home.',
     chooseCustomerTitle: 'I’m a customer',
     chooseCustomerText: 'Create an account to leave reviews. Browsing never needs one.',
@@ -213,6 +237,7 @@ const I18N = {
     tagline: 'خواتین کے لیے ہنر',
     navBrowse: 'ہنر تلاش کریں',
     navLogin: 'لاگ اِن',
+    navDashboard: 'میرا ڈیش بورڈ',
     joinSeller: 'سائن اپ',
     joinShort: 'سائن اپ',
     switchLang: 'زبان تبدیل کریں',
@@ -220,7 +245,7 @@ const I18N = {
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
 
     // Landing page
-    heroTitle: 'آپ کا ہنر، آپ کا پلیٹ فارم،<br/>لامحدود مواقع۔',
+    heroTitle: 'آپ کا ہنر، ہمارا پلیٹ فارم،<br/>لامحدود مواقع۔',
     heroText:
       'لاہور میں اپنے علاقے کی قابلِ اعتماد خواتین سے سلائی، بیکنگ، مہندی اور بہت کچھ کروائیں۔ ان سے براہِ راست رابطہ کریں، بیچ میں کوئی واسطہ نہیں۔',
     anySkill: 'کوئی بھی ہنر',
@@ -300,7 +325,7 @@ const I18N = {
     completeness: (n) =>
       n === 100
         ? 'آپ کا پروفائل مکمل ہے۔'
-        : `آپ کا پروفائل ${n}٪ مکمل ہے۔ مزید گاہکوں تک پہنچنے کے لیے تعارف، خدمات اور اپنے کام کی تصاویر شامل کریں۔`,
+        : `آپ کا پروفائل ${n}٪ مکمل ہے۔ مزید گاہکوں تک پہنچنے کے لیے اپنی تصویر، تعارف، خدمات اور اپنے کام کی تصاویر شامل کریں۔`,
     fieldName: 'نام',
     fieldArea: 'علاقہ',
     fieldPhone: 'فون / واٹس ایپ',
@@ -311,8 +336,9 @@ const I18N = {
     serviceNamePh: 'خدمت کا نام',
     pricePh: 'قیمت',
     addService: 'خدمت شامل کریں',
-    portfolioDrop: '📸 اپنے کام کی تصاویر شامل کرنے کے لیے ٹیپ کریں۔',
-    portfolioNote: 'زیادہ سے زیادہ 6 تصاویر۔ وہ خود بخود چھوٹی کر دی جاتی ہیں۔',
+    portfolioDrop: 'اپنے کام کی تصاویر شامل کریں',
+    portfolioNote:
+      'زیادہ سے زیادہ 6 تصاویر۔ اپنے مکمل کام کی صاف، روشن تصاویر گاہکوں کا اعتماد بڑھاتی ہیں۔ وہ خود بخود چھوٹی کر دی جاتی ہیں۔',
     verifySubmitted:
       '✓ جمع ہو گیا۔ ہم آپ کے شناختی کارڈ کی تصاویر کا جائزہ لیں گے اور سب ٹھیک ہوا تو بیج لگا دیں گے۔',
     verifyInfo:
@@ -363,6 +389,26 @@ const I18N = {
     resetExpired: 'یہ ری سیٹ لنک ختم ہو چکا ہے یا کسی دوسرے براؤزر میں کھولا گیا تھا۔ براہِ کرم نیا لنک منگوائیں۔',
     resetDone: 'پاس ورڈ تبدیل ہو گیا۔ آپ لاگ اِن ہیں۔',
 
+    // Skill cards on the front page
+    sellersCount: (n) => (n === 1 ? '1 ہنرمند خاتون' : `${n} ہنرمند خواتین`),
+    viewSkill: 'ہنرمند خواتین دیکھیں',
+
+    // Profile photo and portfolio
+    profilePhoto: 'پروفائل کی تصویر',
+    profilePhotoHelp:
+      'اپنی ایک صاف تصویر لگائیں۔ یہ آپ کے نام کے ساتھ نظر آئے گی اور خود بخود گول کر دی جائے گی۔',
+    addPhoto: 'تصویر لگائیں',
+    changePhoto: 'تصویر تبدیل کریں',
+    removePhoto: 'تصویر ہٹائیں',
+    removePhotoAsk: 'کیا یہ تصویر ہٹا دیں؟',
+    photoError: 'آپ کی تصویر محفوظ نہیں ہو سکی۔ کوئی اور تصویر آزما کر دیکھیں۔',
+    photosCount: (n, max) => `${max} میں سے ${n} تصاویر شامل`,
+    portfolioFull: 'آپ زیادہ سے زیادہ تصاویر شامل کر چکی ہیں۔ نئی تصویر کے لیے کوئی ایک ہٹا دیں۔',
+    portfolioDropHint: 'تصاویر چننے کے لیے ٹیپ کریں، یا انہیں یہاں کھینچ کر چھوڑ دیں۔',
+    uploadingN: (i, n) => `${n} میں سے ${i} تصویر اپ لوڈ ہو رہی ہے...`,
+    viewPhoto: 'تصویر دیکھیں',
+    close: 'بند کریں',
+
     // Delete account
     tabAccount: 'اکاؤنٹ',
     deleteWarn: 'اکاؤنٹ ڈیلیٹ کرنے سے آپ کا پروفائل، خدمات، تصاویر اور جائزے SkillsOra سے ہمیشہ کے لیے ہٹ جائیں گے۔ اسے واپس نہیں کیا جا سکتا۔',
@@ -374,6 +420,8 @@ const I18N = {
 
     // Customer accounts and reviews
     haveAccount: 'پہلے سے اکاؤنٹ ہے؟',
+    contactLocked: 'رابطے کی تفصیل دیکھنے کے لیے لاگ اِن کریں یا مفت کسٹمر اکاؤنٹ بنائیں۔',
+    contactError: 'رابطے کی تفصیل لوڈ نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔',
     loginToReview: 'جائزہ لکھنے کے لیے لاگ اِن کریں یا مفت کسٹمر اکاؤنٹ بنائیں۔',
     createCustomer: 'کسٹمر اکاؤنٹ بنائیں',
     newCustomer: 'صرف جائزے لکھنا چاہتے ہیں؟',
@@ -393,7 +441,7 @@ const I18N = {
     // Sign-up choice page
     signupChoiceTitle: 'SkillsOra میں شامل ہوں',
     signupChoiceText: 'آپ SkillsOra کیسے استعمال کرنا چاہتی ہیں؟',
-    chooseSellerTitle: 'میرے پاس ہنر ہے ',
+    chooseSellerTitle: 'میرے پاس ہنر ہے اور میں اسے بیچنا چاہتی ہوں',
     chooseSellerText: 'مفت ہنرمند پروفائل بنائیں اور گھر بیٹھے کمانا شروع کریں۔',
     chooseCustomerTitle: 'میں گاہک ہوں',
     chooseCustomerText: 'جائزے لکھنے کے لیے اکاؤنٹ بنائیں۔ دیکھنے کے لیے کبھی ضرورت نہیں۔',

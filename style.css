@@ -3,6 +3,8 @@
    1. Colors and fonts   2. Night mode colors   3. Urdu (right-to-left)
    4. Page base          5. Buttons             6. Cards
    7. Form fields        8. Header and footer   9. Helpers
+   10. Skill cards (front page)   11. Profile photo box
+   12. Portfolio (upload box, photos, viewer)
    ========================================================== */
 
 /* 1. COLORS AND FONTS (day mode)
@@ -195,4 +197,254 @@ a.card:hover {
 :focus-visible {
   outline: 3px solid rgb(var(--brand));
   outline-offset: 2px;
+}
+
+/* 10. SKILL CARDS (front page)
+   Flex + centered rows, so 7 cards never leave one lonely card on the left. */
+.skill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  width: calc(50% - 0.5rem);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  text-align: start;
+  box-shadow: 0 4px 12px rgb(var(--plum) / 0.08);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.skill-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgb(var(--plum) / 0.16);
+}
+
+@media (min-width: 1024px) {
+  .skill-card {
+    width: calc(25% - 0.75rem);
+  }
+}
+
+.skill-card__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 8rem;
+  overflow: hidden;
+  font-size: 3rem;
+}
+
+.skill-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.skill-card:hover .skill-card__img img {
+  transform: scale(1.06);
+}
+
+.skill-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.skill-card__title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.skill-card__desc {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.skill-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.skill-card__go {
+  font-weight: 600;
+  color: rgb(var(--brand));
+}
+
+:root[data-theme='dark'] .skill-card__go {
+  color: rgb(var(--plum));
+}
+
+.skill-card__arrow {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+.skill-card:hover .skill-card__arrow {
+  transform: translateX(3px);
+}
+
+/* Arrows point the other way in Urdu */
+:root[dir='rtl'] .skill-card__arrow {
+  transform: scaleX(-1);
+}
+
+:root[dir='rtl'] .skill-card:hover .skill-card__arrow {
+  transform: scaleX(-1) translateX(3px);
+}
+
+:root[lang='ur'] .skill-card__desc,
+:root[lang='ur'] .skill-card__foot {
+  font-size: 0.95rem;
+}
+
+/* 11. PROFILE PHOTO BOX (seller dashboard + customer account) */
+.photo-panel {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: rgb(var(--cream));
+}
+
+/* While something is uploading, the button cannot be pressed again */
+.is-busy {
+  pointer-events: none;
+  filter: saturate(0.5);
+}
+
+/* The photo buttons hide the real file input, so show focus on the button instead */
+.btn:focus-within {
+  outline: 3px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+/* 12. PORTFOLIO */
+
+/* Dashboard: the dashed "add photos" box */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 2rem 1rem;
+  border: 2px dashed rgb(var(--brand));
+  border-radius: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.dropzone:hover,
+.dropzone.is-over {
+  background: rgb(var(--brand) / 0.1);
+}
+
+.dropzone:focus-within {
+  outline: 3px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+.dropzone__icon {
+  font-size: 2.25rem;
+}
+
+/* Dashboard: one photo with its remove button */
+.pf-item {
+  position: relative;
+}
+
+.pf-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+.pf-item__remove {
+  position: absolute;
+  top: 0.4rem;
+  inset-inline-end: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.92);
+  color: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+/* Public profile: photo that opens the viewer */
+.pf-thumb {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  cursor: zoom-in;
+}
+
+.pf-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.pf-thumb:hover img {
+  transform: scale(1.05);
+}
+
+/* Full-screen photo viewer */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.85);
+  cursor: zoom-out;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 90vh;
+  border-radius: 0.75rem;
+}
+
+.lightbox__close {
+  position: absolute;
+  top: 1rem;
+  inset-inline-end: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.15);
+  color: #fff;
+  font-size: 1.1rem;
 }

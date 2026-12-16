@@ -20,6 +20,11 @@
           root.setAttribute('data-theme', theme)
           root.setAttribute('lang', lang)
           root.setAttribute('dir', lang === 'ur' ? 'rtl' : 'ltr')
+          // Logged in? (a quick guess; app.js confirms it a moment later)
+          var signedIn = Object.keys(localStorage).some(function (k) {
+            return /^sb-.*-auth-token$/.test(k)
+          })
+          root.setAttribute('data-auth', signedIn ? 'in' : 'out')
         } catch (e) {}
       })()
     </script>
@@ -43,7 +48,17 @@
         },
       }
     </script>
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=13" />
+    <style>
+      /* Header buttons: logged-in people see only "My dashboard" */
+      :root[data-auth='in'] #navLogin,
+      :root[data-auth='in'] #navSignup {
+        display: none !important;
+      }
+      :root:not([data-auth='in']) #navDash {
+        display: none !important;
+      }
+    </style>
   </head>
   <body>
     <!-- Header: logo, links, language switch, night mode switch -->
@@ -59,10 +74,16 @@
 
         <nav class="flex items-center gap-2 text-sm font-medium sm:gap-4">
           <a href="#/browse" class="hidden sm:block" data-i18n="navBrowse">Browse skills</a>
-          <a href="#/login" data-i18n="navLogin">Log in</a>
-          <a href="#/signup" class="btn !py-2">
+          <a href="#/login" id="navLogin" data-i18n="navLogin">Log in</a>
+          <a href="#/signup" id="navSignup" class="btn !py-2">
             <span class="hidden sm:inline" data-i18n="joinSeller">Sign up</span>
             <span class="sm:hidden" data-i18n="joinShort">Sign up</span>
+          </a>
+          <a href="#/dashboard" id="navDash"
+             class="flex items-center gap-2 rounded-full border border-plum/25 py-1 pe-3 ps-1 transition hover:border-brand"
+             style="background: rgb(var(--card))">
+            <span id="navAv" class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full font-display text-base font-bold"></span>
+            <span id="navName" class="max-w-[6rem] truncate sm:max-w-[10rem]"></span>
           </a>
           <button id="langBtn" type="button" class="icon-btn">اردو</button>
           <button id="themeBtn" type="button" class="icon-btn" aria-pressed="false">🌙</button>
@@ -81,10 +102,10 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="config.js?v=7"></script>
-    <script src="data.js?v=7"></script>
-    <script src="i18n.js?v=8"></script>
-    <script src="app.js?v=8"></script>
-    <script src="settings.js?v=7"></script>
+    <script src="config.js?v=13"></script>
+    <script src="data.js?v=13"></script>
+    <script src="i18n.js?v=13"></script>
+    <script src="app.js?v=13"></script>
+    <script src="settings.js?v=13"></script>
   </body>
 </html>

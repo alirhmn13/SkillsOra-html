@@ -27,7 +27,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 async function loadVendors() {
   const { data, error } = await sb
     .from('sellers')
-    .select('id,name,cats,area,bio,phone,verified,rating,reviews_count,services(name,price)')
+    .select('id,name,cats,area,bio,verified,rating,reviews_count,avatar_path,services(name,price)')
     .eq('active', true) // hidden sellers (e.g. the admin profile) never show on the site
     .order('created_at', { ascending: false })
   if (error) {
@@ -41,7 +41,7 @@ async function loadVendors() {
     cat: s.cats[0],
     area: s.area,
     bio: s.bio || '',
-    phone: s.phone,
+    avatar: s.avatar_path ? avatarUrl(s.avatar_path) : '',
     verified: s.verified,
     rating: Number(s.rating),
     reviews: s.reviews_count,
@@ -63,6 +63,7 @@ const ratingShort = (v) => (v.reviews ? `⭐ ${v.rating} (${v.reviews})` : t('ne
 const topSellers = () =>
   [...VENDORS].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, 4)
 const photoUrl = (path) => sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl
+const avatarUrl = (path) => sb.storage.from('avatars').getPublicUrl(path).data.publicUrl
 
 // Shrinks a photo in the browser before upload (keeps storage small and fast)
 function shrink(file, max, quality) {
@@ -89,13 +90,75 @@ function shrink(file, max, quality) {
   })
 }
 
-// Round avatar with the seller's first letter on her category tint
+// Cuts a square from the middle of a photo (a little above centre, where faces
+// usually are) and shrinks it. Used for profile photos so they always fit the circle.
+function squareCrop(file, size, quality) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const side = Math.min(img.width, img.height)
+      const sx = (img.width - side) / 2
+      const sy = (img.height - side) * 0.35
+      const out = Math.min(size, side)
+      const c = document.createElement('canvas')
+      c.width = out
+      c.height = out
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, out, out)
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, out, out)
+      URL.revokeObjectURL(url)
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('decode'))
+    }
+    img.src = url
+  })
+}
+
+// Round avatar: her photo when she has one, otherwise her first letter on her
+// skill colour. v needs { name, avatar?, cat? } (customers have no skill colour).
 function Av(v, size = 56) {
+  const bg = (v.cat && cat(v.cat)?.bg) || 'rgb(var(--soft))'
+  const ring = size >= 80 ? ';box-shadow:0 0 0 4px rgb(var(--cream))' : ''
+  const box = `width:${size}px;height:${size}px${ring}`
+
+  if (v.avatar) {
+    return `<img src="${q(v.avatar)}" alt="" loading="lazy" style="${box}"
+                 class="shrink-0 rounded-full object-cover" />`
+  }
   return `
-    <div style="background:${cat(v.cat).bg};width:${size}px;height:${size}px;font-size:${size / 2.4}px"
+    <div style="background:${bg};${box};font-size:${size / 2.4}px"
          class="grid shrink-0 place-items-center rounded-full font-display font-bold">
       ${esc(Array.from(v.name)[0] || '?')}
     </div>`
+}
+
+// Full-screen photo viewer (used for portfolio photos on seller profiles)
+function openPhoto(src) {
+  const box = document.createElement('div')
+  box.className = 'lightbox'
+  box.setAttribute('role', 'dialog')
+  box.setAttribute('aria-modal', 'true')
+  box.setAttribute('aria-label', t('viewPhoto'))
+  box.innerHTML = `
+    <img src="${q(src)}" alt="" />
+    <button type="button" class="lightbox__close" aria-label="${t('close')}">✕</button>`
+
+  const close = () => {
+    box.remove()
+    removeEventListener('keydown', onKey)
+  }
+  const onKey = (e) => {
+    if (e.key === 'Escape') close()
+  }
+  box.addEventListener('click', close)
+  addEventListener('keydown', onKey)
+  document.body.append(box)
+  box.querySelector('button').focus()
 }
 
 // Green "CNIC verified" pill
@@ -172,15 +235,24 @@ function Landing() {
     <!-- Category tiles -->
     <section class="mx-auto mt-16 max-w-6xl px-4">
       <h2 class="mb-6 text-center text-3xl font-semibold">${t('servicesHeading')}</h2>
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        ${CATS.map(
-          (x) => `
-          <a href="#/skill/${x.id}" style="background:${x.bg}"
-             class="rounded-3xl p-6 text-center font-medium transition hover:scale-105">
-            <div class="text-5xl">${x.icon}</div>
-            <p class="mt-2">${catName(x)}</p>
-          </a>`,
-        ).join('')}
+      <div class="skill-grid">
+        ${CATS.map((x) => {
+          const n = VENDORS.filter((v) => v.cats.includes(x.id)).length
+          return `
+          <a href="#/skill/${x.id}" style="background:${x.bg}" class="skill-card">
+            <div class="skill-card__img">
+              ${x.img ? `<img src="${x.img}" alt="" loading="lazy" onerror="this.outerHTML='${x.icon}'" />` : x.icon}
+            </div>
+            <div class="skill-card__body">
+              <h3 class="skill-card__title"><span aria-hidden="true">${x.icon}</span> ${catName(x)}</h3>
+              <p class="skill-card__desc">${CAT_DESC[x.id][isUrdu() ? 1 : 0]}</p>
+              <p class="skill-card__foot">
+                <span>${n ? t('sellersCount', n) : ''}</span>
+                <span class="skill-card__go">${t('viewSkill')} <span class="skill-card__arrow" aria-hidden="true">→</span></span>
+              </p>
+            </div>
+          </a>`
+        }).join('')}
       </div>
     </section>
 
@@ -349,10 +421,7 @@ function Profile(id) {
         <aside class="card sticky top-24 mt-6 h-fit space-y-3 md:mt-4">
           ${v.price ? `<p class="text-sm opacity-70">${t('startingFrom')}</p>
           <p class="text-3xl font-bold">${rs(v.price)}</p>` : ''}
-          <a class="btn block text-center" href="https://wa.me/${v.phone}" target="_blank" rel="noopener"
-             onclick="trackContact('${v.id}')">${t('whatsapp')}</a>
-          <a class="btn-o block text-center" href="tel:+${v.phone}"
-             onclick="trackContact('${v.id}')">${t('callHer')}</a>
+          <div id="contact" class="space-y-3"><p class="text-sm opacity-70">${t('loading')}</p></div>
           <button class="w-full text-sm underline opacity-60"
                   onclick="reportSeller('${v.id}')">${t('report')}</button>
         </aside>
@@ -398,12 +467,40 @@ async function profileExtras() {
     $('pf').innerHTML = pf.data
       .map(
         (x) =>
-          `<img src="${photoUrl(x.path)}" alt="" loading="lazy" class="aspect-square w-full rounded-2xl object-cover" />`,
+          `<button type="button" class="pf-thumb" aria-label="${t('viewPhoto')}" onclick="openPhoto('${photoUrl(x.path)}')">
+             <img src="${photoUrl(x.path)}" alt="" loading="lazy" />
+           </button>`,
       )
       .join('')
   }
 
   reviewBox(id)
+  contactBox(id)
+}
+
+// The phone number is only given to logged-in accounts
+async function contactBox(id) {
+  const { data } = await sb.auth.getSession()
+  if (!$('contact') || $('revs')?.dataset.id !== id) return
+  if (!data.session) {
+    $('contact').innerHTML = `
+      <p class="text-sm">${t('contactLocked')}</p>
+      <a href="#/login" class="btn block text-center" onclick="rememberPage()">${t('navLogin')}</a>
+      <a href="#/join" class="btn-o block text-center" onclick="rememberPage()">${t('createCustomer')}</a>`
+    return
+  }
+  const r = await sb.rpc('get_contact', { p_seller: id })
+  if (!$('contact') || $('revs')?.dataset.id !== id) return
+  const phone = String(r.data || '').replace(/\D/g, '')
+  if (r.error || !phone) {
+    $('contact').innerHTML = `<p class="text-sm">${t('contactError')}</p>`
+    return
+  }
+  $('contact').innerHTML = `
+    <a class="btn block text-center" href="https://wa.me/${phone}" target="_blank" rel="noopener"
+       onclick="trackContact('${id}')">${t('whatsapp')}</a>
+    <a class="btn-o block text-center" href="tel:+${phone}"
+       onclick="trackContact('${id}')">${t('callHer')}</a>`
 }
 
 // Shows the review form to logged-in people, a login prompt to everyone else
@@ -701,6 +798,7 @@ async function signup(e) {
 // D holds the open tab and the seller's data (loaded from Supabase).
 // ==========================================================
 let D
+const MAX_PORTFOLIO = 6 // the database also stops a 7th photo
 
 // Tab id and the translation key for its label
 const DASH_TABS = [
@@ -714,7 +812,7 @@ const DASH_TABS = [
 ]
 
 function Dashboard() {
-  D = { tab: 'overview', loading: true, busy: false, ok: false, msg: '', uid: null, p: null, sv: [], pf: [], rv: [] }
+  D = { tab: 'overview', loading: true, busy: false, progress: [0, 0], ok: false, msg: '', uid: null, p: null, sv: [], pf: [], rv: [] }
   return `<div id="dash" class="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[210px_1fr]"></div>`
 }
 
@@ -727,10 +825,10 @@ async function dashLoad() {
   }
   const uid = data.session.user.id
   dash()
-  const [s, sv, pf, rv, adm] = await Promise.all([
+  const [s, sv, pf, rv, adm, ph] = await Promise.all([
     sb
       .from('sellers')
-      .select('name,phone,area,bio,cats,verified,verification_status,rating,reviews_count,views,contact_clicks')
+      .select('name,area,bio,cats,verified,verification_status,rating,reviews_count,views,contact_clicks,avatar_path')
       .eq('id', uid)
       .single(),
     sb.from('services').select('id,name,price').eq('seller_id', uid).order('created_at'),
@@ -741,6 +839,7 @@ async function dashLoad() {
       .eq('seller_id', uid)
       .order('created_at', { ascending: false }),
     sb.rpc('is_admin'),
+    sb.rpc('my_phone'),
   ])
   if (!$('dash')) return
   if (s.error) {
@@ -762,12 +861,21 @@ async function dashLoad() {
     return
   }
   D.uid = uid
-  D.p = { ...s.data, phone: showPhone(s.data.phone), bio: s.data.bio || '' }
+  D.p = { ...s.data, phone: ph.data ? showPhone(ph.data) : '', bio: s.data.bio || '' }
   D.sv = sv.data || []
   D.pf = pf.data || []
   D.rv = rv.data || []
   D.isAdmin = adm.data === true
   D.loading = false
+  PH = {
+    uid,
+    name: s.data.name,
+    cat: s.data.cats[0],
+    path: s.data.avatar_path || '',
+    busy: false,
+    msg: '',
+    redraw: dash,
+  }
   dash()
 }
 
@@ -798,9 +906,12 @@ function dashBody() {
       [t('contactClicks'), p.contact_clicks],
       [t('rating'), p.reviews_count ? `${p.rating} ⭐` : '–'],
     ]
-    const pct = 25 + (p.bio.trim() ? 25 : 0) + (D.sv.length ? 25 : 0) + (D.pf.length ? 25 : 0)
+    // Five steps, 20% each: account, photo, bio, services, portfolio
+    const pct =
+      20 + (PH.path ? 20 : 0) + (p.bio.trim() ? 20 : 0) + (D.sv.length ? 20 : 0) + (D.pf.length ? 20 : 0)
     return `
-      <div class="grid gap-4 sm:grid-cols-3">
+      ${photoPanel()}
+      <div class="mt-6 grid gap-4 sm:grid-cols-3">
         ${stats
           .map(
             ([label, value]) => `
@@ -817,7 +928,8 @@ function dashBody() {
 
   if (D.tab === 'edit') {
     return `
-      <form class="space-y-3" onsubmit="saveProfile(event)">
+      ${photoPanel()}
+      <form class="mt-6 space-y-3" onsubmit="saveProfile(event)">
         <label class="block text-sm">${t('fieldName')}
           <input class="inp mt-1" dir="auto" maxlength="60" value="${q(p.name)}" oninput="D.p.name=this.value" required />
         </label>
@@ -863,28 +975,34 @@ function dashBody() {
 
   if (D.tab === 'portfolio') {
     return `
-      <div class="grid grid-cols-3 gap-2">
+      <p class="mb-3 text-sm font-medium">${t('photosCount', D.pf.length, MAX_PORTFOLIO)}</p>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         ${D.pf
           .map(
             (x) => `
-            <div class="relative">
-              <img src="${photoUrl(x.path)}" alt="" class="aspect-square w-full rounded-2xl object-cover" />
-              <button class="absolute bottom-1 end-1 rounded-full bg-white/90 px-2 py-0.5 text-xs text-red-600"
-                      onclick="delPhoto('${x.id}')">${t('remove')}</button>
+            <div class="pf-item">
+              <img src="${photoUrl(x.path)}" alt="" />
+              <button type="button" class="pf-item__remove" aria-label="${t('remove')}"
+                      onclick="delPhoto('${x.id}')">✕</button>
             </div>`,
           )
           .join('')}
       </div>
       ${
-        D.pf.length >= 6
-          ? ''
-          : `<label class="mt-4 block cursor-pointer rounded-3xl border-2 border-dashed border-brand p-12 text-center">
-               ${D.busy ? t('uploading') : t('portfolioDrop')}
-               <input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" />
+        D.pf.length >= MAX_PORTFOLIO
+          ? `<p class="mt-4 text-sm">${t('portfolioFull')}</p>`
+          : `<label class="dropzone ${D.busy ? 'is-busy' : ''}"
+                    ondragover="event.preventDefault();this.classList.add('is-over')"
+                    ondragleave="this.classList.remove('is-over')"
+                    ondrop="dropPhotos(event)">
+               <span class="dropzone__icon" aria-hidden="true">📸</span>
+               <span class="font-semibold">${D.busy ? t('uploadingN', D.progress[0], D.progress[1]) : t('portfolioDrop')}</span>
+               <span class="text-sm opacity-75">${t('portfolioDropHint')}</span>
+               <input type="file" accept="image/*" multiple class="sr-only" onchange="addPhotos(this.files)" />
              </label>`
       }
       ${msgHtml()}
-      <p class="mt-2 text-sm opacity-60">${t('portfolioNote')}</p>`
+      <p class="mt-3 text-sm opacity-60">${t('portfolioNote')}</p>`
   }
 
   if (D.tab === 'account') {
@@ -986,8 +1104,12 @@ async function saveProfile(e) {
   if (error) D.msg = t('saveError')
   else {
     D.ok = true
+    PH.name = p.name.trim()
+    PH.cat = p.cats[0]
     p.phone = showPhone(phone)
     loadVendors()
+    navUid = null // refresh the name and colour in the header
+    sb.auth.getSession().then(({ data }) => syncAuthNav(data.session))
   }
   dash()
 }
@@ -1017,13 +1139,17 @@ async function delService(id) {
   dash()
 }
 
-async function addPhotos(input) {
-  const files = [...input.files].slice(0, 6 - D.pf.length)
-  if (!files.length) return
+// Adds portfolio photos (from the file picker or drag and drop), one at a time
+async function addPhotos(fileList) {
+  const files = [...fileList]
+    .filter((f) => f.type.startsWith('image/'))
+    .slice(0, MAX_PORTFOLIO - D.pf.length)
+  if (!files.length || D.busy) return
   D.busy = true
   D.msg = ''
-  dash()
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
+    D.progress = [i + 1, files.length]
+    dash()
     try {
       const blob = await shrink(file, 1200, 0.8)
       const path = `${D.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
@@ -1041,13 +1167,108 @@ async function addPhotos(input) {
   dash()
 }
 
+// Photos dropped onto the dashed box
+function dropPhotos(e) {
+  e.preventDefault()
+  e.currentTarget.classList.remove('is-over')
+  addPhotos(e.dataTransfer.files)
+}
+
 async function delPhoto(id) {
   const x = D.pf.find((p) => p.id === id)
-  if (!x) return
+  if (!x || !confirm(t('removePhotoAsk'))) return
   await sb.storage.from('portfolio').remove([x.path])
   const { error } = await sb.from('portfolio_images').delete().eq('id', id)
   if (!error) D.pf = D.pf.filter((p) => p.id !== id)
   dash()
+}
+
+// ==========================================================
+// PROFILE PHOTO (sellers and customers)
+// PH holds who is changing her photo and where to redraw afterwards.
+// The photo is cut square, shrunk to 400px and stored in the public
+// "avatars" bucket; set_my_avatar() (avatars.sql) saves the path.
+// ==========================================================
+let PH = { uid: null, name: '', cat: null, path: '', busy: false, msg: '', redraw: () => {} }
+
+// The "Profile photo" box shown on the dashboard and the customer account page
+function photoPanel() {
+  const url = PH.path ? avatarUrl(PH.path) : ''
+  return `
+    <div id="phbox" class="photo-panel">
+      ${Av({ name: PH.name, cat: PH.cat, avatar: url }, 96)}
+      <div class="min-w-0">
+        <p class="font-semibold">${t('profilePhoto')}</p>
+        <p class="text-sm opacity-75">${t('profilePhotoHelp')}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <label class="btn !py-1.5 text-sm ${PH.busy ? 'is-busy' : ''}">
+            ${PH.busy ? t('uploading') : PH.path ? t('changePhoto') : t('addPhoto')}
+            <input type="file" accept="image/*" class="sr-only" onchange="setAvatar(this)" />
+          </label>
+          ${
+            PH.path && !PH.busy
+              ? `<button type="button" class="btn-o !py-1.5 text-sm" onclick="removeAvatar()">${t('removePhoto')}</button>`
+              : ''
+          }
+        </div>
+        ${PH.msg ? `<p role="alert" class="mt-2 text-sm text-red-600">${esc(PH.msg)}</p>` : ''}
+      </div>
+    </div>`
+}
+
+// After a change: update the open page, seller cards and the header button
+function avatarSaved(path) {
+  PH.path = path
+  loadVendors()
+  navUid = null // makes the header button reload her photo
+  sb.auth.getSession().then(({ data }) => syncAuthNav(data.session))
+}
+
+async function setAvatar(input) {
+  const file = input.files[0]
+  input.value = '' // so she can pick the same file again later
+  if (!file || PH.busy) return
+  PH.busy = true
+  PH.msg = ''
+  PH.redraw()
+
+  const oldPath = PH.path
+  try {
+    const blob = await squareCrop(file, 400, 0.85)
+    const path = `${PH.uid}/avatar-${Date.now()}.jpg` // new name every time, so no stale cached photo
+    const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' })
+    if (up.error) throw up.error
+    const r = await sb.rpc('set_my_avatar', { p_path: path })
+    if (r.error) {
+      await sb.storage.from('avatars').remove([path])
+      throw r.error
+    }
+    if (oldPath) sb.storage.from('avatars').remove([oldPath]).then(() => {}) // tidy up the old file
+    avatarSaved(path)
+  } catch (err) {
+    console.error(err)
+    PH.msg = t('photoError')
+  }
+  PH.busy = false
+  PH.redraw()
+}
+
+async function removeAvatar() {
+  if (!PH.path || PH.busy || !confirm(t('removePhotoAsk'))) return
+  PH.busy = true
+  PH.msg = ''
+  PH.redraw()
+
+  const r = await sb.rpc('set_my_avatar', { p_path: null })
+  if (r.error) {
+    console.error(r.error)
+    PH.msg = t('photoError')
+  } else {
+    await sb.storage.from('avatars').remove([PH.path])
+    avatarSaved('')
+  }
+  PH.busy = false
+  PH.redraw()
 }
 
 // CNIC photos go to a PRIVATE bucket. Customers can never see them.
@@ -1101,7 +1322,7 @@ async function deleteAccount(e) {
   if (check.error) return fail(t('wrongPassword'))
 
   // Photos first (they cannot be removed once the login is gone)
-  for (const bucket of ['portfolio', 'cnic']) {
+  for (const bucket of ['portfolio', 'cnic', 'avatars']) {
     const l = await sb.storage.from(bucket).list(D.uid, { limit: 100 })
     if (l.error) return fail(t('deleteError'))
     const names = (l.data || []).map((f) => `${D.uid}/${f.name}`)
@@ -1182,15 +1403,27 @@ async function accountLoad() {
     return
   }
   const uid = data.session.user.id
-  const c = await sb.from('customers').select('name').eq('id', uid).maybeSingle()
+  const c = await sb.from('customers').select('name,avatar_path').eq('id', uid).maybeSingle()
   if (!$('acc')) return
   if (!c.data) {
     location.hash = '#/dashboard' // sellers have their own dashboard
     return
   }
+  PH = {
+    uid,
+    name: c.data.name,
+    cat: null,
+    path: c.data.avatar_path || '',
+    busy: false,
+    msg: '',
+    redraw: () => {
+      if ($('phbox')) $('phbox').outerHTML = photoPanel() // redraw only the photo box, not the delete form
+    },
+  }
   $('acc').innerHTML = `
     <div class="card space-y-4">
       <h1 class="text-3xl font-bold">${t('accountHello', esc(c.data.name))}</h1>
+      ${photoPanel()}
       <p class="text-sm">${esc(data.session.user.email)}</p>
       <p class="text-sm opacity-80">${t('accountText')}</p>
       <div class="flex flex-wrap gap-2">
@@ -1223,6 +1456,13 @@ async function deleteCustomerAccount(e) {
   if (me.error || !me.data.user) return fail(t('deleteError'))
   const check = await sb.auth.signInWithPassword({ email: me.data.user.email, password })
   if (check.error) return fail(t('wrongPassword'))
+  // Her profile photo first (it cannot be removed once the login is gone)
+  const uid = me.data.user.id
+  const l = await sb.storage.from('avatars').list(uid, { limit: 100 })
+  if (l.error) return fail(t('deleteError'))
+  const names = (l.data || []).map((f) => `${uid}/${f.name}`)
+  if (names.length) await sb.storage.from('avatars').remove(names)
+
   const r = await sb.rpc('delete_my_account')
   if (r.error) return fail(t('deleteError'))
   await sb.auth.signOut({ scope: 'local' })
@@ -1585,6 +1825,7 @@ function route() {
 // person has already done (typed form values, filters, open dashboard tab).
 // Called by the language switch in settings.js.
 function rerender() {
+  renderNav()
   if ($('sf')) {
     S.f = { ...S.f, ...Object.fromEntries(new FormData($('sf'))) }
     return sf()
@@ -1600,7 +1841,76 @@ function rerender() {
 
 // Coming back from the email-confirmation link (?code=...): clean the URL
 // and open the dashboard.
-sb.auth.onAuthStateChange((event) => {
+// ---------- Header account button: avatar + name (like the seller cards) ----------
+// Logged-in people see only this button; Log in / Sign up are hidden (see the <style> in index.html).
+let navInfo = null // { name, tint }
+let navUid = null
+try {
+  navInfo = JSON.parse(localStorage.getItem('skillsora-nav') || 'null') // remembered, so it shows instantly
+} catch (e) {}
+
+function renderNav() {
+  const a = $('navDash')
+  if (!a) return
+  const name = navInfo?.name || ''
+  const av = $('navAv')
+  if (navInfo?.avatar) {
+    av.innerHTML = `<img src="${q(navInfo.avatar)}" alt="" class="h-full w-full object-cover" />`
+    av.style.background = 'transparent'
+  } else {
+    av.textContent = name ? Array.from(name)[0].toUpperCase() : ''
+    av.style.background = navInfo?.tint || 'rgb(var(--brand))'
+    av.style.color = navInfo?.tint ? 'rgb(var(--plum))' : '#fff'
+  }
+  $('navName').textContent = name
+  a.title = t('navDashboard')
+  a.setAttribute('aria-label', name ? `${name}, ${t('navDashboard')}` : t('navDashboard'))
+}
+
+// Finds the name (seller or customer) and, for sellers, her skill colour
+async function loadNavUser(session) {
+  const uid = session.user.id
+  let info = null
+  const s = await sb.from('sellers').select('name,cats,avatar_path').eq('id', uid).maybeSingle()
+  if (s.data) {
+    const c = cat(s.data.cats[0])
+    info = {
+      name: s.data.name,
+      tint: c ? c.bg : null,
+      avatar: s.data.avatar_path ? avatarUrl(s.data.avatar_path) : '',
+    }
+  } else {
+    const c = await sb.from('customers').select('name,avatar_path').eq('id', uid).maybeSingle()
+    if (c.data) info = { name: c.data.name, avatar: c.data.avatar_path ? avatarUrl(c.data.avatar_path) : '' }
+  }
+  if (!info) info = { name: (session.user.email || '').split('@')[0] } // e.g. an admin-only account
+  navInfo = info
+  try {
+    localStorage.setItem('skillsora-nav', JSON.stringify(info))
+  } catch (e) {}
+  renderNav()
+}
+
+function syncAuthNav(session) {
+  document.documentElement.setAttribute('data-auth', session ? 'in' : 'out')
+  if (!session) {
+    navUid = null
+    navInfo = null
+    try {
+      localStorage.removeItem('skillsora-nav')
+    } catch (e) {}
+    return
+  }
+  if (navUid !== session.user.id) {
+    navUid = session.user.id
+    setTimeout(() => loadNavUser(session), 0) // never call the database inside the auth callback itself
+  }
+}
+sb.auth.getSession().then(({ data }) => syncAuthNav(data.session))
+renderNav()
+
+sb.auth.onAuthStateChange((event, session) => {
+  syncAuthNav(session)
   // Coming back from the "reset password" email
   if (event === 'PASSWORD_RECOVERY') {
     history.replaceState(null, '', location.pathname)

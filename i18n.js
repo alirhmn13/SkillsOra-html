@@ -11,7 +11,7 @@ const I18N = {
   en: {
     // Page, header, footer
     pageTitle: 'SkillsOra.pk - Skilled women of Lahore, one place',
-    tagline: 'Turning Skills into Oppurtunities',
+    tagline: 'Skills for women',
     navBrowse: 'Browse skills',
     navLogin: 'Log in',
     navDashboard: 'My dashboard',
@@ -22,7 +22,7 @@ const I18N = {
     footerTagline: 'Empowering skills. Connecting dreams. Skilled women of Lahore, one place.',
 
     // Landing page
-    heroTitle: 'Your skill. Your platform.<br/>Endless opportunities.',
+    heroTitle: 'Your skill. Our platform.<br/>Endless opportunities.',
     heroText:
       'Find trusted women in your part of Lahore for stitching, baking, mehndi and more. Contact them directly, with no middle person.',
     anySkill: 'Any skill',
@@ -185,6 +185,8 @@ const I18N = {
     uploadingN: (i, n) => `Uploading photo ${i} of ${n}...`,
     viewPhoto: 'View photo',
     close: 'Close',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
 
     // Delete account
     tabAccount: 'Account',
@@ -245,7 +247,7 @@ const I18N = {
     footerTagline: 'ہنر کو طاقت، خوابوں کو جوڑنا۔ لاہور کی ہنرمند خواتین، ایک ہی جگہ۔',
 
     // Landing page
-    heroTitle: 'آپ کا ہنر، آپ کا پلیٹ فارم،<br/>لامحدود مواقع۔',
+    heroTitle: 'آپ کا ہنر، ہمارا پلیٹ فارم،<br/>لامحدود مواقع۔',
     heroText:
       'لاہور میں اپنے علاقے کی قابلِ اعتماد خواتین سے سلائی، بیکنگ، مہندی اور بہت کچھ کروائیں۔ ان سے براہِ راست رابطہ کریں، بیچ میں کوئی واسطہ نہیں۔',
     anySkill: 'کوئی بھی ہنر',
@@ -408,6 +410,8 @@ const I18N = {
     uploadingN: (i, n) => `${n} میں سے ${i} تصویر اپ لوڈ ہو رہی ہے...`,
     viewPhoto: 'تصویر دیکھیں',
     close: 'بند کریں',
+    showPassword: 'پاس ورڈ دکھائیں',
+    hidePassword: 'پاس ورڈ چھپائیں',
 
     // Delete account
     tabAccount: 'اکاؤنٹ',

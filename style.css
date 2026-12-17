@@ -5,6 +5,7 @@
    7. Form fields        8. Header and footer   9. Helpers
    10. Skill cards (front page)   11. Profile photo box
    12. Portfolio (upload box, photos, viewer)
+   13. Password field (show / hide button)
    ========================================================== */
 
 /* 1. COLORS AND FONTS (day mode)
@@ -447,4 +448,45 @@ a.card:hover {
   background: rgb(255 255 255 / 0.15);
   color: #fff;
   font-size: 1.1rem;
+}
+
+/* 13. PASSWORD FIELD (show / hide button)
+   The eye sits inside the field, on the right (left in Urdu). */
+.pw-wrap {
+  position: relative;
+}
+
+.pw-wrap .inp {
+  padding-inline-end: 2.9rem;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  border-radius: 0.75rem;
+  color: rgb(var(--plum));
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.pw-toggle:hover,
+.pw-toggle[aria-pressed='true'] {
+  opacity: 1;
+  color: rgb(var(--brand));
+}
+
+:root[data-theme='dark'] .pw-toggle:hover,
+:root[data-theme='dark'] .pw-toggle[aria-pressed='true'] {
+  color: rgb(var(--plum));
+}
+
+/* Edge and some other browsers draw their own eye; hide it so only ours shows */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
 }

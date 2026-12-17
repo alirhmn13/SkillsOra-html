@@ -165,6 +165,34 @@ function openPhoto(src) {
 const Badge = () =>
   `<span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">${t('verifiedBadge')}</span>`
 
+// Password field with its own show/hide eye button. The same button on every
+// browser, so it never depends on the built-in one (which only some browsers show).
+// attrs = the extra attributes for the <input>, e.g. 'name="password" required'
+const EYE_ON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+const EYE_OFF =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 5.1-5.9"/><path d="M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>'
+
+function PwInput(attrs) {
+  return `
+    <div class="pw-wrap">
+      <input class="inp" type="password" dir="auto" ${attrs} />
+      <button type="button" class="pw-toggle" onclick="togglePw(this)"
+              aria-label="${t('showPassword')}" aria-pressed="false">${EYE_ON}</button>
+    </div>`
+}
+
+// Switches the field between dots and readable text
+function togglePw(btn) {
+  const input = btn.parentElement.querySelector('input')
+  const show = input.type === 'password'
+  input.type = show ? 'text' : 'password'
+  btn.innerHTML = show ? EYE_OFF : EYE_ON
+  btn.setAttribute('aria-pressed', show)
+  btn.setAttribute('aria-label', t(show ? 'hidePassword' : 'showPassword'))
+  input.focus()
+}
+
 // <option> lists for the skill and area dropdowns.
 // The value stays English (used for filtering), only the label is translated.
 function catOpts(selected, allLabel) {
@@ -569,7 +597,7 @@ async function submitReview(e, id) {
   e.preventDefault()
   const form = e.target
   const f = new FormData(form)
-  const btn = form.querySelector('button')
+  const btn = form.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   const { error } = await sb.rpc('save_review', {
     p_seller: id,
@@ -608,7 +636,7 @@ function Login() {
       <form id="lf" class="card space-y-4" onsubmit="login(event)">
         <h1 class="text-3xl font-bold">${t('welcomeBack')}</h1>
         <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" required />
-        <input class="inp" name="password" type="password" dir="auto" placeholder="${t('password')}" required />
+        ${PwInput(`name="password" placeholder="${t('password')}" required`)}
         <a href="#/forgot" class="block text-sm text-brand">${t('forgot')}</a>
         <p id="err" role="alert" class="text-sm text-red-600"></p>
         <button class="btn w-full">${t('navLogin')}</button>
@@ -625,7 +653,7 @@ function Login() {
 async function login(e) {
   e.preventDefault()
   const f = new FormData(e.target)
-  const btn = e.target.querySelector('button')
+  const btn = e.target.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   const { error } = await sb.auth.signInWithPassword({
     email: String(f.get('email')).trim(),
@@ -693,7 +721,7 @@ function sf() {
     <input class="inp" name="name" dir="auto" placeholder="${t('fullName')}" value="${q(f.name || '')}" required />
     <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" value="${q(f.email || '')}" required />
     <input class="inp" name="phone" type="tel" dir="auto" placeholder="${t('phonePh')}" value="${q(f.phone || '')}" required />
-    <input class="inp" name="password" type="password" dir="auto" minlength="6" placeholder="${t('passwordPh')}" required />
+    ${PwInput(`name="password" minlength="6" placeholder="${t('passwordPh')}" required`)}
     <p id="err" role="alert" class="text-sm text-red-600"></p>
     <button class="btn w-full">${t('continue')}</button>`
 
@@ -1009,7 +1037,7 @@ function dashBody() {
     return `
       <p class="text-sm">${t('deleteWarn')}</p>
       <form class="mt-4 space-y-3" onsubmit="deleteAccount(event)">
-        <input id="dpw" type="password" dir="auto" class="inp" placeholder="${t('password')}" required />
+        ${PwInput(`id="dpw" placeholder="${t('password')}" required`)}
         <label class="flex items-start gap-2 text-sm">
           <input type="checkbox" required class="mt-1 accent-brand" />${t('deleteConfirm')}
         </label>
@@ -1353,7 +1381,7 @@ function Join() {
         <p class="text-sm opacity-80">${t('customerJoinText')}</p>
         <input class="inp" name="name" dir="auto" maxlength="60" minlength="2" placeholder="${t('fullName')}" required />
         <input class="inp" name="email" type="email" dir="auto" placeholder="${t('email')}" required />
-        <input class="inp" name="password" type="password" dir="auto" minlength="6" placeholder="${t('passwordPh')}" required />
+        ${PwInput(`name="password" minlength="6" placeholder="${t('passwordPh')}" required`)}
         <p id="err" role="alert" class="text-sm text-red-600"></p>
         <button class="btn w-full">${t('createAccount')}</button>
         <p class="text-center text-sm">
@@ -1367,7 +1395,7 @@ async function joinCustomer(e) {
   e.preventDefault()
   const form = e.target
   const f = new FormData(form)
-  const btn = form.querySelector('button')
+  const btn = form.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   const { data, error } = await sb.auth.signUp({
     email: String(f.get('email')).trim(),
@@ -1434,7 +1462,7 @@ async function accountLoad() {
     <form class="card mt-6 space-y-3" onsubmit="deleteCustomerAccount(event)">
       <h2 class="text-xl font-semibold">${t('deleteButton')}</h2>
       <p class="text-sm">${t('deleteWarnCustomer')}</p>
-      <input id="dpw" type="password" dir="auto" class="inp" placeholder="${t('password')}" required />
+      ${PwInput(`id="dpw" placeholder="${t('password')}" required`)}
       <label class="flex items-start gap-2 text-sm">
         <input type="checkbox" required class="mt-1 accent-brand" />${t('deleteConfirm')}
       </label>
@@ -1446,7 +1474,7 @@ async function accountLoad() {
 async function deleteCustomerAccount(e) {
   e.preventDefault()
   const password = $('dpw').value
-  const btn = e.target.querySelector('button')
+  const btn = e.target.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   const fail = (m) => {
     btn.disabled = false
@@ -1496,7 +1524,7 @@ function Forgot() {
 
 async function sendReset(e) {
   e.preventDefault()
-  const btn = e.target.querySelector('button')
+  const btn = e.target.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   $('err').textContent = ''
   const email = String(new FormData(e.target).get('email')).trim()
@@ -1514,8 +1542,8 @@ function Reset() {
     <div class="mx-auto max-w-md px-4 py-12">
       <form id="rf" class="card space-y-4" onsubmit="doReset(event)">
         <h1 class="text-3xl font-bold">${t('resetTitle')}</h1>
-        <input class="inp" name="p1" type="password" dir="auto" minlength="6" placeholder="${t('newPasswordPh')}" required />
-        <input class="inp" name="p2" type="password" dir="auto" minlength="6" placeholder="${t('confirmPasswordPh')}" required />
+        ${PwInput(`name="p1" minlength="6" placeholder="${t('newPasswordPh')}" required`)}
+        ${PwInput(`name="p2" minlength="6" placeholder="${t('confirmPasswordPh')}" required`)}
         <p id="err" role="alert" class="text-sm text-red-600"></p>
         <button class="btn w-full">${t('savePassword')}</button>
       </form>
@@ -1529,7 +1557,7 @@ async function doReset(e) {
   if (p1 !== String(f.get('p2'))) return ($('err').textContent = t('passwordMismatch'))
   const { data } = await sb.auth.getSession()
   if (!data.session) return ($('err').textContent = t('resetExpired'))
-  const btn = e.target.querySelector('button')
+  const btn = e.target.querySelector('button:not(.pw-toggle)')
   btn.disabled = true
   const { error } = await sb.auth.updateUser({ password: p1 })
   if (error) {
